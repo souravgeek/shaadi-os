@@ -1,0 +1,108 @@
+{
+  "_doc": "Wedding taxonomy. Add a node here to extend the onboarding selector without a deploy. templateId must match a file in config/templates; 'region' selects regional overrides inside that template.",
+  "traditions": [
+    {
+      "id": "hindu", "label": "Hindu", "templateId": "hindu",
+      "communities": [
+        { "id": "hindu.punjabi", "label": "Punjabi", "region": "punjabi" },
+        { "id": "hindu.gujarati", "label": "Gujarati", "region": "gujarati" },
+        { "id": "hindu.marwari", "label": "Marwari / Rajasthani", "region": "marwari" },
+        { "id": "hindu.maharashtrian", "label": "Maharashtrian", "region": "marathi" },
+        { "id": "hindu.marathi", "label": "Marathi", "region": "marathi" },
+        { "id": "hindu.bengali", "label": "Bengali", "region": "bengali" },
+        { "id": "hindu.odia", "label": "Odia" },
+        { "id": "hindu.bihari", "label": "Bihari / Maithil" },
+        { "id": "hindu.bhojpuri", "label": "Bhojpuri / UP" },
+        { "id": "hindu.kayastha", "label": "Kayastha" },
+        { "id": "hindu.brahmin", "label": "Brahmin (regional variants)" },
+        { "id": "hindu.telugu", "label": "Telugu (Andhra / Telangana)", "region": "telugu" },
+        { "id": "hindu.tamil_iyer", "label": "Tamil – Iyer", "region": "tamil" },
+        { "id": "hindu.tamil_iyengar", "label": "Tamil – Iyengar", "region": "tamil" },
+        { "id": "hindu.tamil_chettiar", "label": "Tamil – Chettiar", "region": "tamil" },
+        { "id": "hindu.tamil_other", "label": "Tamil – other", "region": "tamil" },
+        { "id": "hindu.kannada_vokkaliga", "label": "Kannada – Vokkaliga" },
+        { "id": "hindu.kannada_lingayat", "label": "Kannada – Lingayat" },
+        { "id": "hindu.kannada_other", "label": "Kannada – other" },
+        { "id": "hindu.malayali_nair", "label": "Malayali Hindu – Nair" },
+        { "id": "hindu.malayali_ezhava", "label": "Malayali Hindu – Ezhava" },
+        { "id": "hindu.malayali_other", "label": "Malayali Hindu – other" },
+        { "id": "hindu.konkani", "label": "Konkani / Goan Hindu" },
+        { "id": "hindu.assamese", "label": "Assamese" },
+        { "id": "hindu.manipuri", "label": "Manipuri / Meitei" },
+        { "id": "hindu.sindhi", "label": "Sindhi" },
+        { "id": "hindu.kashmiri_pandit", "label": "Kashmiri Pandit" },
+        { "id": "hindu.pahadi", "label": "Himachali / Garhwali / Kumaoni" },
+        { "id": "hindu.jain_digambar", "label": "Jain – Digambar" },
+        { "id": "hindu.jain_shwetambar", "label": "Jain – Shwetambar" },
+        { "id": "hindu.agarwal", "label": "Agarwal / Bania", "region": "marwari" },
+        { "id": "hindu.nepali", "label": "Nepali-Hindu" },
+        { "id": "hindu.arya_samaji", "label": "Arya Samaji" },
+        { "id": "hindu.lingayat", "label": "Lingayat" }
+      ]
+    },
+    {
+      "id": "muslim", "label": "Muslim", "templateId": "muslim",
+      "communities": [
+        { "id": "muslim.sunni_hanafi", "label": "Sunni – Hanafi" },
+        { "id": "muslim.sunni_shafii", "label": "Sunni – Shafi'i" },
+        { "id": "muslim.shia_twelver", "label": "Shia – Twelver" },
+        { "id": "muslim.shia_ismaili", "label": "Shia – Ismaili / Bohra" },
+        { "id": "muslim.shia_khoja", "label": "Shia – Khoja" },
+        { "id": "muslim.hyderabadi", "label": "Hyderabadi", "region": "hyderabadi" },
+        { "id": "muslim.lucknowi", "label": "Awadhi / Lucknowi" },
+        { "id": "muslim.bengali", "label": "Bengali Muslim" },
+        { "id": "muslim.kashmiri", "label": "Kashmiri Muslim", "region": "kashmiri" },
+        { "id": "muslim.mappila", "label": "Mappila / Malabari Muslim" },
+        { "id": "muslim.dawoodi_bohra", "label": "Dawoodi Bohra", "region": "bohra" },
+        { "id": "muslim.memon", "label": "Memon" },
+        { "id": "muslim.pathan", "label": "Pathan" },
+        { "id": "muslim.ahmadiyya", "label": "Ahmadiyya" }
+      ]
+    },
+    {
+      "id": "sikh", "label": "Sikh", "templateId": "generic",
+      "communities": [ { "id": "sikh.anand_karaj", "label": "Anand Karaj (Punjabi Sikh and others)" } ]
+    },
+    {
+      "id": "christian", "label": "Christian", "templateId": "generic",
+      "communities": [
+        { "id": "christian.catholic", "label": "Catholic" },
+        { "id": "christian.protestant", "label": "Protestant" },
+        { "id": "christian.syrian", "label": "Syrian Christian (Kerala)" },
+        { "id": "christian.goan_catholic", "label": "Goan Catholic" },
+        { "id": "christian.anglo_indian", "label": "Anglo-Indian" },
+        { "id": "christian.northeast", "label": "Northeast Christian (Naga, Mizo, Khasi)" },
+        { "id": "christian.orthodox", "label": "Orthodox / Jacobite" }
+      ]
+    },
+    {
+      "id": "buddhist", "label": "Buddhist and Neo-Buddhist", "templateId": "generic",
+      "communities": [
+        { "id": "buddhist.ladakhi", "label": "Ladakhi / Tibetan" },
+        { "id": "buddhist.maharashtrian", "label": "Maharashtrian Buddhist" },
+        { "id": "buddhist.sikkimese", "label": "Sikkimese" }
+      ]
+    },
+    { "id": "parsi", "label": "Parsi / Zoroastrian", "templateId": "generic", "communities": [] },
+    {
+      "id": "jewish", "label": "Jewish", "templateId": "generic",
+      "communities": [
+        { "id": "jewish.bene_israel", "label": "Bene Israel" },
+        { "id": "jewish.cochin", "label": "Cochin" }
+      ]
+    },
+    {
+      "id": "tribal", "label": "Tribal and indigenous traditions", "templateId": "generic",
+      "communities": [
+        { "id": "tribal.santhal", "label": "Santhal" },
+        { "id": "tribal.gond", "label": "Gond" },
+        { "id": "tribal.bhil", "label": "Bhil" },
+        { "id": "tribal.naga", "label": "Naga" },
+        { "id": "tribal.khasi", "label": "Khasi" },
+        { "id": "tribal.other", "label": "Other" }
+      ]
+    },
+    { "id": "civil", "label": "Civil / Special Marriage Act (court + celebration)", "templateId": "generic", "communities": [] },
+    { "id": "custom", "label": "Interfaith / Intercultural / Custom", "templateId": "generic", "communities": [], "freeText": true }
+  ]
+}

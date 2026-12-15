@@ -1,0 +1,39 @@
+{
+  "_doc": "seedVendors = prototype vendor data exists for this city. priceIndex scales vendor prices (1.0 = Delhi baseline).",
+  "cities": [
+    { "id": "delhi", "label": "Delhi", "state": "Delhi", "region": "Delhi NCR", "seedVendors": true, "priceIndex": 1.0 },
+    { "id": "gurgaon", "label": "Gurgaon", "state": "Haryana", "region": "Delhi NCR", "seedVendors": true, "priceIndex": 1.05 },
+    { "id": "noida", "label": "Noida", "state": "Uttar Pradesh", "region": "Delhi NCR", "seedVendors": true, "priceIndex": 0.9 },
+    { "id": "mumbai", "label": "Mumbai", "state": "Maharashtra", "seedVendors": true, "priceIndex": 1.2 },
+    { "id": "bangalore", "label": "Bangalore", "state": "Karnataka", "seedVendors": true, "priceIndex": 1.0 },
+    { "id": "hyderabad", "label": "Hyderabad", "state": "Telangana", "seedVendors": true, "priceIndex": 0.9 },
+    { "id": "kolkata", "label": "Kolkata", "state": "West Bengal", "seedVendors": true, "priceIndex": 0.8 },
+    { "id": "jaipur", "label": "Jaipur", "state": "Rajasthan", "destination": true, "seedVendors": true, "priceIndex": 1.1 },
+    { "id": "udaipur", "label": "Udaipur", "state": "Rajasthan", "destination": true, "seedVendors": true, "priceIndex": 1.35 },
+    { "id": "goa", "label": "Goa", "state": "Goa", "destination": true, "priceIndex": 1.25 },
+    { "id": "jim_corbett", "label": "Jim Corbett", "state": "Uttarakhand", "destination": true, "priceIndex": 1.1 },
+    { "id": "kerala", "label": "Kerala (Kumarakom / Kovalam)", "state": "Kerala", "destination": true, "priceIndex": 1.15 },
+    { "id": "chennai", "label": "Chennai", "state": "Tamil Nadu", "priceIndex": 0.95 },
+    { "id": "pune", "label": "Pune", "state": "Maharashtra", "priceIndex": 0.95 },
+    { "id": "ahmedabad", "label": "Ahmedabad", "state": "Gujarat", "priceIndex": 0.85 },
+    { "id": "lucknow", "label": "Lucknow", "state": "Uttar Pradesh", "priceIndex": 0.8 },
+    { "id": "chandigarh", "label": "Chandigarh", "state": "Chandigarh", "priceIndex": 0.95 },
+    { "id": "kochi", "label": "Kochi", "state": "Kerala", "priceIndex": 0.9 },
+    { "id": "srinagar", "label": "Srinagar", "state": "Jammu and Kashmir", "priceIndex": 0.9 }
+  ],
+  "dateSignals": {
+    "_doc": "Used by the date insight panel. Months are 1-12. demand 1-5.",
+    "monthDemand": { "1": 4, "2": 5, "3": 3, "4": 2, "5": 2, "6": 1, "7": 1, "8": 1, "9": 2, "10": 3, "11": 5, "12": 5 },
+    "priceMultiplierByDemand": { "1": 0.8, "2": 0.9, "3": 1.0, "4": 1.15, "5": 1.3 },
+    "avoidWindows": [
+      { "label": "Pitru Paksha", "from": "2027-09-16", "to": "2027-09-30", "appliesTo": ["hindu"] },
+      { "label": "Chaturmas (traditional pause on Hindu weddings)", "from": "2027-07-16", "to": "2027-11-09", "appliesTo": ["hindu"], "severity": "info" },
+      { "label": "Ramzan", "from": "2027-02-08", "to": "2027-03-09", "appliesTo": ["muslim"] },
+      { "label": "Eid ul-Fitr", "from": "2027-03-10", "to": "2027-03-11", "appliesTo": ["muslim"] },
+      { "label": "Muharram (first 10 days)", "from": "2027-06-06", "to": "2027-06-16", "appliesTo": ["muslim"] },
+      { "label": "Diwali week (vendors and travel at peak)", "from": "2027-10-27", "to": "2027-11-02", "appliesTo": ["*"], "severity": "info" },
+      { "label": "IPL final window (traffic, hotel demand in host city)", "from": "2027-05-28", "to": "2027-05-31", "appliesTo": ["*"], "severity": "info" },
+      { "label": "Holi", "from": "2027-03-22", "to": "2027-03-22", "appliesTo": ["*"], "severity": "info" }
+    ]
+  }
+}

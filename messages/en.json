@@ -1,0 +1,18 @@
+{
+  "nav.home": "Home",
+  "nav.events": "Events",
+  "nav.vendors": "Vendors",
+  "nav.budget": "Budget",
+  "nav.guests": "Guests",
+  "nav.checklist": "Checklist",
+  "dash.done": "Done",
+  "dash.next": "Next",
+  "dash.risk": "At risk",
+  "dash.daysToGo": "days to go",
+  "dash.progress": "vendors finalized",
+  "lead.share": "Share my contact",
+  "common.save": "Save",
+  "common.continue": "Continue",
+  "common.back": "Back",
+  "common.skip": "Skip for now"
+}

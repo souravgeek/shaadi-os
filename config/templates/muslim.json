@@ -1,0 +1,59 @@
+{
+  "id": "muslim",
+  "label": "Muslim wedding",
+  "officiantLabel": "Maulvi / Qazi",
+  "mainEventKey": "nikah",
+  "events": [
+    { "key": "mangni", "name": "Mangni / Engagement", "defaultOn": true, "dayOffset": -90, "guestsPct": 40, "venueType": "banquet", "timeOfDay": "evening", "foodDefault": "halal", "vendorCategories": ["venue", "caterer", "decorator", "photographer"] },
+    { "key": "manjha", "name": "Manjha", "defaultOn": true, "dayOffset": -2, "guestsPct": 30, "venueType": "home", "timeOfDay": "day", "foodDefault": "halal", "vendorCategories": ["decorator", "photographer"] },
+    { "key": "mehendi", "name": "Mehendi", "defaultOn": true, "dayOffset": -1, "guestsPct": 50, "venueType": "farmhouse", "timeOfDay": "evening", "foodDefault": "halal", "vendorCategories": ["venue", "caterer", "decorator", "mehendi", "photographer"] },
+    { "key": "dholki", "name": "Sangeet / Dholki", "defaultOn": true, "dayOffset": -1, "guestsPct": 50, "venueType": "home", "timeOfDay": "night", "foodDefault": "halal", "vendorCategories": ["caterer", "dj_sound", "entertainment"] },
+    { "key": "milad", "name": "Milad / Quran Khwani", "defaultOn": true, "dayOffset": -3, "guestsPct": 25, "venueType": "home", "timeOfDay": "day", "foodDefault": "halal", "vendorCategories": ["officiant", "caterer"] },
+    { "key": "nikah", "name": "Nikah", "defaultOn": true, "dayOffset": 0, "guestsPct": 100, "venueType": "banquet", "timeOfDay": "evening", "foodDefault": "halal", "vendorCategories": ["venue", "caterer", "decorator", "photographer", "officiant", "makeup", "attire", "jewellery", "invitations", "guest_stay", "local_transport", "security_valet"] },
+    { "key": "rukhsati", "name": "Rukhsati", "defaultOn": true, "dayOffset": 0, "guestsPct": 50, "venueType": "banquet", "timeOfDay": "night", "foodDefault": "halal", "vendorCategories": ["photographer"] },
+    { "key": "walima", "name": "Walima (reception)", "defaultOn": true, "dayOffset": 1, "guestsPct": 90, "venueType": "banquet", "timeOfDay": "night", "foodDefault": "halal", "vendorCategories": ["venue", "caterer", "decorator", "photographer", "return_gifts"] },
+    { "key": "chauthi", "name": "Chauthi", "defaultOn": false, "dayOffset": 3, "guestsPct": 15, "venueType": "home", "timeOfDay": "day", "foodDefault": "halal", "vendorCategories": [] }
+  ],
+  "regional": {
+    "hyderabadi": {
+      "add": [
+        { "key": "jaloos", "name": "Jaloos", "defaultOn": true, "dayOffset": 0, "guestsPct": 40, "venueType": "banquet", "timeOfDay": "evening", "foodDefault": "halal", "vendorCategories": ["band_baraat"] }
+      ],
+      "rename": { "walima": "Dawat-e-Walima" }
+    },
+    "bohra": {
+      "add": [
+        { "key": "misaq", "name": "Misaq", "defaultOn": true, "dayOffset": -30, "guestsPct": 20, "venueType": "masjid_hall", "timeOfDay": "day", "foodDefault": "halal", "vendorCategories": ["officiant"] }
+      ]
+    },
+    "kashmiri": {
+      "add": [
+        { "key": "wanwun", "name": "Wanwun", "defaultOn": true, "dayOffset": -1, "guestsPct": 30, "venueType": "home", "timeOfDay": "evening", "foodDefault": "halal", "vendorCategories": ["entertainment"] }
+      ]
+    }
+  },
+  "rituals": [
+    { "eventKey": "nikah", "item": "Nikah-nama (3 copies), ID proofs of bride, groom, 2 witnesses each side", "arrangedBy": "both", "buyByOffsetDays": 14 },
+    { "eventKey": "nikah", "item": "Mehr amount agreed and documented", "arrangedBy": "both", "buyByOffsetDays": 30 },
+    { "eventKey": "nikah", "item": "Dates and mishri for distribution after Nikah", "arrangedBy": "bride_family", "buyByOffsetDays": 3 },
+    { "eventKey": "nikah", "item": "Separate seating arrangement if the family prefers", "arrangedBy": "both", "buyByOffsetDays": 14 },
+    { "eventKey": "milad", "item": "Copies of the Quran, attar, prayer mats", "arrangedBy": "bride_family", "buyByOffsetDays": 7 },
+    { "eventKey": "manjha", "item": "Ubtan (turmeric, sandalwood), yellow dupattas", "arrangedBy": "both", "buyByOffsetDays": 5 },
+    { "eventKey": "rukhsati", "item": "Quran held over the bride's head at departure", "arrangedBy": "bride_family", "buyByOffsetDays": 3 },
+    { "eventKey": "walima", "item": "Halal certification letter from the caterer", "arrangedBy": "groom_family", "buyByOffsetDays": 21 }
+  ],
+  "checklist": [
+    { "key": "fix_qazi", "title": "Confirm qazi / maulvi for the Nikah", "category": "officiant", "offsetDays": 120 },
+    { "key": "mehr_discussion", "title": "Agree on Mehr between families", "category": "officiant", "offsetDays": 60 },
+    { "key": "nikahnama_docs", "title": "Prepare Nikah-nama and witness documents", "category": "officiant", "offsetDays": 14, "dependsOn": ["fix_qazi"] },
+    { "key": "prayer_schedule", "title": "Align event timings with prayer times (Maghrib / Isha)", "category": "venue", "offsetDays": 21 },
+    { "key": "halal_cert", "title": "Collect halal certification from the caterer", "category": "caterer", "offsetDays": 30 },
+    { "key": "walima_menu", "title": "Finalise Walima menu and headcount", "category": "caterer", "offsetDays": 14 }
+  ],
+  "tips": [
+    "Schedule the Nikah so it does not overlap Maghrib or Isha prayers; leave a 20-minute buffer and a prayer space at the venue.",
+    "Mehr is a mutual decision between the families; record the agreed amount in the Nikah-nama.",
+    "Walima is traditionally hosted by the groom's family; the cost split view defaults it to the groom side.",
+    "Avoid booking during Ramzan or the first 10 days of Muharram if your family observes them; the date checker flags these."
+  ]
+}

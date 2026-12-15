@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+
+  /* Palette: sindoor maroon, marigold, ivory, henna green */
+  --color-ivory: #fbf7f1;
+  --color-paper: #ffffff;
+  --color-ink: #2a1a1f;
+  --color-muted: #75636a;
+  --color-line: #eadfd6;
+  --color-maroon-50: #fbf0f2;
+  --color-maroon-100: #f5d9df;
+  --color-maroon-500: #a4304f;
+  --color-maroon-600: #8a2241;
+  --color-maroon-700: #6f1a34;
+  --color-marigold-100: #fdf0d2;
+  --color-marigold-400: #f2b434;
+  --color-marigold-500: #e09a12;
+  --color-henna-100: #e3efe3;
+  --color-henna-600: #3f7a4a;
+  --color-risk-100: #fde3df;
+  --color-risk-600: #c0392b;
+  --color-warn-100: #fff1d6;
+  --color-warn-600: #b26a00;
+  --color-info-100: #e5eef9;
+  --color-info-600: #2c5d9b;
+}
+
+html,
+body {
+  background: var(--color-ivory);
+  color: var(--color-ink);
+}
+
+/* Form controls */
+@utility input {
+  @apply w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none transition focus:border-maroon-500 focus:ring-2 focus:ring-maroon-100;
+}
+@utility label {
+  @apply mb-1 block text-xs font-medium uppercase tracking-wide text-muted;
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-maroon-600 text-white hover:bg-maroon-700;
+}
+@utility btn-secondary {
+  @apply btn border border-line bg-paper text-ink hover:border-maroon-500 hover:text-maroon-600;
+}
+@utility btn-ghost {
+  @apply btn text-maroon-600 hover:bg-maroon-50;
+}
+@utility card {
+  @apply rounded-2xl border border-line bg-paper p-4 shadow-[0_1px_2px_rgba(42,26,31,0.04)] sm:p-5;
+}
+@utility chip {
+  @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium;
+}

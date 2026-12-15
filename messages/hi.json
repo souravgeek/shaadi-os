@@ -1,0 +1,18 @@
+{
+  "nav.home": "होम",
+  "nav.events": "समारोह",
+  "nav.vendors": "वेंडर",
+  "nav.budget": "बजट",
+  "nav.guests": "मेहमान",
+  "nav.checklist": "चेकलिस्ट",
+  "dash.done": "हो गया",
+  "dash.next": "आगे क्या",
+  "dash.risk": "जोखिम",
+  "dash.daysToGo": "दिन बाकी",
+  "dash.progress": "वेंडर तय",
+  "lead.share": "मेरा नंबर शेयर करें",
+  "common.save": "सेव करें",
+  "common.continue": "आगे बढ़ें",
+  "common.back": "पीछे",
+  "common.skip": "अभी छोड़ें"
+}

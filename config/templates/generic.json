@@ -1,0 +1,21 @@
+{
+  "id": "generic",
+  "label": "Wedding (generic template)",
+  "officiantLabel": "Officiant",
+  "mainEventKey": "ceremony",
+  "_doc": "Fallback for traditions without a full template yet. Couples add custom events; the AI assistant covers ritual questions.",
+  "events": [
+    { "key": "engagement", "name": "Engagement", "defaultOn": true, "dayOffset": -90, "guestsPct": 40, "venueType": "banquet", "timeOfDay": "evening", "vendorCategories": ["venue", "caterer", "photographer"] },
+    { "key": "pre_wedding", "name": "Pre-wedding celebration", "defaultOn": true, "dayOffset": -1, "guestsPct": 60, "venueType": "banquet", "timeOfDay": "night", "vendorCategories": ["venue", "caterer", "decorator", "dj_sound"] },
+    { "key": "ceremony", "name": "Wedding ceremony", "defaultOn": true, "dayOffset": 0, "guestsPct": 100, "venueType": "banquet", "timeOfDay": "day", "vendorCategories": ["venue", "caterer", "decorator", "photographer", "officiant", "makeup", "attire", "jewellery", "invitations", "guest_stay", "local_transport"] },
+    { "key": "reception", "name": "Reception", "defaultOn": true, "dayOffset": 1, "guestsPct": 90, "venueType": "hotel", "timeOfDay": "night", "vendorCategories": ["venue", "caterer", "decorator", "photographer", "dj_sound", "return_gifts"] }
+  ],
+  "regional": {},
+  "rituals": [],
+  "checklist": [
+    { "key": "officiant_confirm", "title": "Confirm officiant and ceremony format", "category": "officiant", "offsetDays": 120 }
+  ],
+  "tips": [
+    "Your tradition doesn't have a full template yet. Add your own events, and ask the assistant about specific rituals."
+  ]
+}

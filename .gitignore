@@ -1,0 +1,7 @@
+.codesight
+.data
+.env*.local
+.next
+*.tsbuildinfo
+next-env.d.ts
+node_modules
