@@ -43,3 +43,10 @@ responder (vendor search, ritual lookup, task proposals), so the demo still work
 | `simulateCall` (`src/domain/callSim.ts`) | Voice agent: telephony → streaming STT → LLM dialog → TTS |
 | `pay` action in the payments service | Razorpay / Cashfree order + webhook driving `transitionPayment` |
 | `simulateVendors` | Real vendor activity (delete the demo routes) |
+
+## Deploying to Netlify / Vercel (demo only)
+Serverless hosts have a read-only project folder, so the store writes to the OS temp folder
+(or keeps data in memory if nothing is writable). That data is **per function instance and is
+wiped on cold start**: changes can disappear or differ between requests. That's fine for a
+click-through demo; real users need the Postgres store (assumption A5), for example on Supabase.
+Set `SHAADI_DATA_DIR` to override the folder.

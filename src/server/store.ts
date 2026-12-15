@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { buildSeedDB } from "./seed/demo";
 import { newId, nowISO } from "./ids";
@@ -57,8 +58,17 @@ export interface DB {
 }
 
 const DB_VERSION = 1;
-const DATA_DIR = path.join(process.cwd(), ".data");
+/**
+ * Where the JSON store lives. Serverless hosts (Netlify, Vercel, AWS Lambda) have a read-only
+ * project folder, so there we use the OS temp folder. That data is per function instance and
+ * is wiped on cold start: fine for a demo, not for real users (replace with Postgres, see A5).
+ */
+const SERVERLESS = !!(process.env.NETLIFY || process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.LAMBDA_TASK_ROOT);
+const DATA_DIR = process.env.SHAADI_DATA_DIR || (SERVERLESS ? path.join(os.tmpdir(), "shaadi-os") : path.join(process.cwd(), ".data"));
 const DB_FILE = path.join(DATA_DIR, "db.json");
+
+/** Last-resort in-memory copy, used only if no folder is writable at all. */
+let memoryDB: DB | null = null;
 
 export { newId, nowISO };
 
@@ -86,16 +96,29 @@ export function emptyDB(): DB {
 }
 
 export function readDB(): DB {
+  if (memoryDB) return structuredClone(memoryDB);
   if (!fs.existsSync(DB_FILE)) writeDB(buildSeedDB(emptyDB()));
+  if (memoryDB) return structuredClone(memoryDB);
   const db = JSON.parse(fs.readFileSync(DB_FILE, "utf8")) as DB;
   return { ...emptyDB(), ...db };
 }
 
 export function writeDB(db: DB) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  const tmp = `${DB_FILE}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(db));
-  fs.renameSync(tmp, DB_FILE);
+  if (memoryDB) {
+    memoryDB = structuredClone(db);
+    return;
+  }
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    const tmp = `${DB_FILE}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(db));
+    fs.renameSync(tmp, DB_FILE);
+  } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code;
+    if (!["EROFS", "EACCES", "EPERM", "ENOENT"].includes(code ?? "")) throw e;
+    console.warn(`Store: ${DATA_DIR} is not writable (${code}); keeping demo data in memory`);
+    memoryDB = structuredClone(db);
+  }
 }
 
 /** Read-modify-write helper. The mutator may return a value to the caller. */
@@ -107,6 +130,7 @@ export function mutate<T>(fn: (db: DB) => T): T {
 }
 
 export function resetDB() {
+  memoryDB = null;
   if (fs.existsSync(DB_FILE)) fs.unlinkSync(DB_FILE);
   readDB();
 }
