@@ -20,7 +20,7 @@ type MenuRow = {
 
 const DIET: Record<string, string> = { veg: "Veg", non_veg: "Non-veg", jain: "Jain", vegan: "Vegan", halal: "Halal" };
 
-export function MenuPlanner({ weddingId, menus, unplanned, items, templates, courses, bar, priceIndex, canEdit, canFreeze, canComment }: { weddingId: string; menus: MenuRow[]; unplanned: { id: string; name: string }[]; items: MenuItem[]; templates: { id: string; label: string }[]; courses: [string, string][]; bar: { id: string; label: string; perHead: number }[]; priceIndex: number; canEdit: boolean; canFreeze: boolean; canComment: boolean }) {
+export function MenuPlanner({ weddingId, menus, unplanned, items, templates, courses, bar, priceIndex, canEdit, canFreeze, canComment, showMoney }: { weddingId: string; menus: MenuRow[]; unplanned: { id: string; name: string }[]; items: MenuItem[]; templates: { id: string; label: string }[]; courses: [string, string][]; bar: { id: string; label: string; perHead: number }[]; priceIndex: number; canEdit: boolean; canFreeze: boolean; canComment: boolean; showMoney: boolean }) {
   const router = useRouter();
   const [active, setActive] = useState(menus[0]?.menu.id ?? "");
   const [msg, setMsg] = useState("");
@@ -86,7 +86,7 @@ export function MenuPlanner({ weddingId, menus, unplanned, items, templates, cou
                     {editable && available.length > 0 && (
                       <select aria-label={`Add to ${clabel}`} className="min-h-9 rounded-[6px] border border-line bg-paper px-2 text-xs" value={adding === cid ? "" : ""} onChange={(e) => { if (e.target.value) { setAdding(cid); patch({ itemIds: [...m.menu.itemIds, e.target.value] }); } }}>
                         <option value="">Add a dish…</option>
-                        {available.map((i) => <option key={i.id} value={i.id}>{i.name} ({i.diet.map((d) => DIET[d]).join(", ")}) · {inr(Math.round(i.costPerHead * priceIndex))}</option>)}
+                        {available.map((i) => <option key={i.id} value={i.id}>{i.name} ({i.diet.map((d) => DIET[d]).join(", ")}){showMoney ? ` · ${inr(Math.round(i.costPerHead * priceIndex))}` : ""}</option>)}
                       </select>
                     )}
                   </div>
@@ -94,7 +94,7 @@ export function MenuPlanner({ weddingId, menus, unplanned, items, templates, cou
                     {inMenu.map((i) => (
                       <li key={i.id} className="flex items-center gap-3 py-1.5 text-sm">
                         <span className="min-w-0 flex-1">{i.name}<span className="ml-2 text-xs text-muted">{i.diet.map((d) => DIET[d]).join(" · ")}{i.allergens.length ? ` · contains ${i.allergens.join(", ")}` : ""}</span></span>
-                        <span className="tnum text-xs text-muted">{inr(Math.round(i.costPerHead * priceIndex))}</span>
+                        {showMoney && <span className="tnum text-xs text-muted">{inr(Math.round(i.costPerHead * priceIndex))}</span>}
                         {editable && <button aria-label={`Remove ${i.name}`} className="btn-ghost min-h-8 px-1.5" onClick={() => patch({ itemIds: m.menu.itemIds.filter((x) => x !== i.id) })}><Icon name="x" size={14} /></button>}
                       </li>
                     ))}
@@ -107,7 +107,7 @@ export function MenuPlanner({ weddingId, menus, unplanned, items, templates, cou
                 <h3 className="text-sm font-semibold">Beverages and bar</h3>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {bar.map((b) => (
-                    <button key={b.id} disabled={!editable} onClick={() => patch({ bar: b.id as Menu["bar"] })} className={cx("min-h-9 rounded-full border px-3 text-sm", m.menu.bar === b.id ? "border-ink bg-ink text-ivory" : "border-line")}>{b.label}{b.perHead ? ` · ${inr(Math.round(b.perHead * priceIndex))}/head` : ""}</button>
+                    <button key={b.id} disabled={!editable} onClick={() => patch({ bar: b.id as Menu["bar"] })} className={cx("min-h-9 rounded-full border px-3 text-sm", m.menu.bar === b.id ? "border-ink bg-ink text-ivory" : "border-line")}>{b.label}{b.perHead && showMoney ? ` · ${inr(Math.round(b.perHead * priceIndex))}/head` : ""}</button>
                   ))}
                 </div>
               </section>
@@ -127,7 +127,7 @@ export function MenuPlanner({ weddingId, menus, unplanned, items, templates, cou
             {m.menu.versions.length > 0 && (
               <section className="border-t border-rule pt-3">
                 <h3 className="text-sm font-semibold">Version history</h3>
-                <ul className="mt-1 text-sm text-muted">{m.menu.versions.map((v) => <li key={v.version}>Version {v.version}: {v.itemIds.length} dishes, {v.plates} plates, {inr(v.perPlate)} a plate, {inr(v.total)} total · {v.by}, {new Date(v.at).toLocaleDateString("en-IN")}</li>)}</ul>
+                <ul className="mt-1 text-sm text-muted">{m.menu.versions.map((v) => <li key={v.version}>Version {v.version}: {v.itemIds.length} dishes, {v.plates} plates{showMoney ? `, ${inr(v.perPlate)} a plate, ${inr(v.total)} total` : ""} · {v.by}, {new Date(v.at).toLocaleDateString("en-IN")}</li>)}</ul>
               </section>
             )}
           </div>
@@ -143,7 +143,7 @@ export function MenuPlanner({ weddingId, menus, unplanned, items, templates, cou
                 <li className="flex justify-between border-b border-rule py-1"><span>Elders (soft food)</span><span className="tnum">{m.plates.elderly}</span></li>
               </ul>
             </div>
-            <div className="rounded-[10px] border border-line bg-paper p-4 text-sm">
+            {showMoney && <div className="rounded-[10px] border border-line bg-paper p-4 text-sm">
               <div className="flex justify-between"><span>Food per plate</span><span className="tnum">{inr(m.cost.foodPerPlate)}</span></div>
               <div className="flex justify-between text-muted"><span>Plates incl. {m.menu.wastagePct}% wastage buffer</span><span className="tnum">{m.cost.platesWithWastage}</span></div>
               <div className="flex justify-between text-muted"><span>Service staff</span><span className="tnum">{inr(m.cost.service)}</span></div>
@@ -160,7 +160,7 @@ export function MenuPlanner({ weddingId, menus, unplanned, items, templates, cou
                   <label className="text-xs">Staff meals<input type="number" min={0} className="input mt-1" defaultValue={m.menu.staffMeals} onBlur={(e) => patch({ staffMeals: Number(e.target.value) })} /></label>
                 </div>
               )}
-            </div>
+            </div>}
             {canFreeze && (
               <button className={m.menu.frozen ? "btn-secondary w-full" : "btn-primary w-full"} disabled={busy} onClick={() => call(() => api(`/api/weddings/${weddingId}/menus/${m.menu.id}`, "POST", { action: m.menu.frozen ? "unfreeze" : "freeze" }), m.menu.frozen ? "Menu unlocked" : "Menu frozen; the version is saved")}>
                 <Icon name="lock" size={14} />{m.menu.frozen ? "Unfreeze to edit" : "Freeze this menu"}

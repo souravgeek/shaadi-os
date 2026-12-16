@@ -93,7 +93,7 @@ was done against a local production build with the Netlify settings.
 ## Skipped or partial, and why
 | Item | Why |
 |---|---|
-| Phone OTP, Google sign-in, sessions on another device (QA 21–22, 30) | Need an SMS provider (DLT) and OAuth setup; device keys and invite links stand in |
+| Turning on phone and Google sign-in | Built; needs MSG91 (with DLT) and Google OAuth keys, which only the owners can create |
 | Supabase Row Level Security, per-table schema | Data is one document; checks are in the app layer. Postgres is supported via `DATABASE_URL` |
 | Sending WhatsApp, SMS, email (invites, outreach, delay notices, daily digests) | Need provider accounts and approved templates; recorded instead |
 | Real calls, real payments, escrow, GST invoices | Need telephony and a regulated payment partner |
@@ -130,12 +130,15 @@ reliable results. Not run: 10 with a 150-row file (import logic is unit-tested),
 Automated: 77 vitest tests, including a store conflict test, a cross-screen consistency test, the
 two journeys, permissions, menu plates and cost, rooms, the delay cascade and event checks.
 
-## Decisions needed from you
-1. Name: adopt Taiyaari (or another) and run the trademark and domain checks?
-2. Sign-in: phone OTP via MSG91 or Gupshup, Google, or both, and who pays for SMS?
-3. Storage: stay on Netlify Blobs for the beta, or move to Supabase Postgres now?
-4. Maps: add a Google Places key (paid, reliable) or run our own Overpass server?
-5. Should family collaborators see budget amounts? (Hidden by default now.)
-6. Free quotas: 30 assistant messages a day and simulated calls only; confirm.
-7. Cover photos: couple uploads only, licensed stock, or illustration?
-8. Privacy policy and grievance officer: needs a lawyer before a public launch.
+## Decisions taken on 2026-12-16 and what was done
+1. **Rename to Taiyaari**: done through `src/lib/brand.ts` (wordmark with तैयारी, page titles, manifest, assistant, invite messages; hero line "Shaadi ki taiyaari, sorted."). The repository, Netlify site name, cookies and stored data keys keep "shaadi-os" so nothing breaks. Trademark and domain clearance is still yours to do.
+2. **Phone and Google sign-in**: built. Accounts with sessions on any device, linking both methods to one account, the consent screen (terms, privacy, 18+, optional emails) and "What brings you here?", post-login routing (one wedding: straight in; several: account page; none: welcome), weddings this device already owned are claimed by the account, invite links add the wedding to a signed-in account, sign out and sign out everywhere, export my data, delete my account. Each method switches on when its keys are set (see setup.md); neither is configured yet. QA 21–22 and 30 can be run once the keys are in.
+3. **Stay on Netlify Blobs**: no change.
+4. **Google Places**: the integration was already built; it switches on with `GOOGLE_PLACES_API_KEY` (steps in setup.md).
+5. **Family collaborators don't see money**: hidden on Budget (already), and now on Events (impact line), Menu (prices and cost panel), Stay (room rates and costs), Vendors (category budget, quote amounts, sample price list), in the wedding, quotes, bookings, leads and menus APIs, and in the assistant.
+6. **Privacy page**: stays marked as a draft until a lawyer reviews it.
+
+## Decisions still open
+1. Free quotas: 30 assistant messages a day and simulated calls only; confirm.
+2. Cover photos: couple uploads only, licensed stock, or illustration?
+3. Who pays for SMS, and DLT registration for the sender ID.

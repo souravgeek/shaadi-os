@@ -3,6 +3,7 @@ import { rateLimit } from "@/server/community";
 import { Forbidden } from "@/server/errors";
 import { body, handle } from "@/server/http";
 import { createWedding, listWeddings } from "@/server/services";
+import { addMembership, currentUser } from "@/server/auth";
 export const GET = handle(async () => {
   if ((await adminMode()) !== "real") throw new Forbidden("Admins only");
   return listWeddings().map(({ ownerKeyHash: _o, ...w }) => w);
@@ -14,6 +15,8 @@ export const POST = handle(async (req) => {
   const key = newKey();
   const w = createWedding(await body(req), { ownerKeyHash: sha256(key) });
   await rememberKey(w.id, `o.${key}`);
+  const user = await currentUser();
+  if (user) addMembership(user.id, { weddingId: w.id, kind: "owner" });
   const { ownerKeyHash: _o, ...rest } = w;
   return rest;
 });

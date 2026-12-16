@@ -8,7 +8,7 @@ import { audit, mutate, newId, nowISO, readDB, track } from "./store";
 
 /**
  * Shortlists and the interaction log for public listings (Part C §25.6). A couple's details are
- * never released to a business that has not joined; "Invite to Shaadi OS" only records the
+ * never released to a business that has not joined; "Invite to Taiyaari" only records the
  * request until a messaging provider is connected and the business claims its listing.
  */
 export function listListings(weddingId: string) {

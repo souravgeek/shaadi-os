@@ -30,7 +30,7 @@ export interface AssistantReply {
   mode: "llm" | "demo";
 }
 
-const SYSTEM = `You are the Shaadi OS planning assistant. You help a busy Indian couple plan and run their wedding.
+const SYSTEM = `You are the Taiyaari planning assistant. You help a busy Indian couple plan and run their wedding.
 
 How to work:
 - Call get_wedding_state before giving advice that depends on their plan (budget, dates, what's booked).
@@ -39,7 +39,7 @@ How to work:
 - For rituals and customs, call explain_ritual and answer for the traditions the couple selected. Don't assume religious practice beyond their selection; where families differ, say so and offer options.
 - Parse free-text requirements ("vegan menu and eco decor within 3 lakh in Hyderabad") into search_vendors filters and explain the tradeoffs.
 - Reply in the user's language, including Hinglish. Keep answers short and practical, use ₹ with lakh/crore, and end with the single most useful next step.
-- If the user seems distressed, or you're not confident, suggest they contact Shaadi OS support (a human) and say why.
+- If the user seems distressed, or you're not confident, suggest they contact Taiyaari support (a human) and say why.
 - Contract reviews are not legal advice; say so when you review one.`;
 
 const TOOLS: Anthropic.Beta.BetaTool[] = [
@@ -92,9 +92,10 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
 ];
 
 // ---------------------------------------------------------------- tool implementations
+let hideMoney = false;
 function stateSummary(weddingId: string) {
   const s = weddingState(weddingId);
-  return {
+  const out = {
     couple: `${s.wedding.coupleNames.bride} & ${s.wedding.coupleNames.groom}`,
     traditions: s.wedding.traditionIds,
     communities: s.wedding.communityIds,
@@ -117,10 +118,15 @@ function stateSummary(weddingId: string) {
     paymentsWaiting: s.upcomingPayments.map((p) => ({ vendor: p.vendor?.name, amount: p.amount, status: p.status })),
     risks: s.suggestions.slice(0, 6).map((x) => x.title),
   };
+  if (!hideMoney) return out;
+  // Family collaborators don't see amounts; the assistant must not reveal them either.
+  const { budget: _b, paymentsWaiting: _p, ...rest } = out;
+  return { ...rest, risks: rest.risks.filter((r) => !/₹|budget|payment|over plan/i.test(r)), note: "This person is a family collaborator: never mention budget amounts, prices, payments or quotes." };
 }
 
 function runSearch(weddingId: string, input: Record<string, unknown>) {
   const s = weddingState(weddingId);
+  if (hideMoney) return { category: categoryById(String(input.category))?.label, total: 0, vendors: [], note: "This person is a family collaborator and doesn't see prices. Tell them the couple handles vendor search and quotes; they can see finalized vendors on the Vendors page." };
   // Sample vendors exist only in demo weddings; never present them to a real couple as real.
   if (!s.wedding.isDemo) return { category: categoryById(String(input.category))?.label, total: 0, vendors: [], note: "This is a real wedding. The platform has no partner vendors in this area yet; tell the user to use the Vendors page, which searches real businesses near their pincode, or to add a vendor they already know. Never invent vendors, prices or availability." };
   const category = String(input.category);
@@ -185,7 +191,7 @@ function executeTool(weddingId: string, name: string, input: Record<string, unkn
       return JSON.stringify(r);
     }
     case "explain_ritual":
-      sources.push("Shaadi OS ritual guide");
+      sources.push("Taiyaari ritual guide");
       return JSON.stringify(runRitual(weddingId, String(input.query ?? "")));
     case "create_lead": {
       const id = String(input.vendor_id ?? "");
@@ -214,7 +220,8 @@ function hasCredentials() {
   return !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_PROFILE || process.env.SHAADI_ASSISTANT === "llm");
 }
 
-export async function askAssistant(weddingId: string, history: ChatTurn[], page?: string): Promise<AssistantReply> {
+export async function askAssistant(weddingId: string, history: ChatTurn[], page?: string, opts: { hideMoney?: boolean } = {}): Promise<AssistantReply> {
+  hideMoney = !!opts.hideMoney;
   if (!history.length || history[history.length - 1].role !== "user") throw new Error("Last turn must be from the user");
   // Page context (Part A §10): the assistant knows which screen the question came from.
   if (page) history = [...history.slice(0, -1), { role: "user", content: `[The user is on the ${page} screen]\n${history[history.length - 1].content}` }];
@@ -258,7 +265,7 @@ async function llmAssistant(weddingId: string, history: ChatTurn[]): Promise<Ass
     });
 
     if (response.stop_reason === "refusal") {
-      return { text: "I can't help with that one. For anything urgent, contact Shaadi OS support.", actions, sources, mode: "llm" };
+      return { text: "I can't help with that one. For anything urgent, contact Taiyaari support.", actions, sources, mode: "llm" };
     }
     const text = response.content.filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text").map((b) => b.text).join("\n").trim();
     if (response.stop_reason !== "tool_use" && response.stop_reason !== "pause_turn") {
@@ -304,6 +311,8 @@ function parseBudget(text: string): number | undefined {
 
 export function demoAssistant(weddingId: string, rawMessage: string): AssistantReply {
   const message = rawMessage.replace(/^\[The user is on the [^\]]+ screen\]\n/, "");
+  if (hideMoney && /budget|cost|price|lakh|₹|pay|quote|cater|venue|vendor|decor|photo/i.test(message))
+    return { text: "The couple looks after vendors, quotes and money. I can help with your tasks, your guests, the events you're part of, and what rituals need.", actions: [], sources: ["Your role in this plan"], mode: "demo" };
   const q = message.toLowerCase();
   const actions: ProposedAction[] = [];
   const sources: string[] = [];
@@ -330,7 +339,7 @@ export function demoAssistant(weddingId: string, rawMessage: string): AssistantR
     const word = q.match(/(saptapadi|kanyadaan|pheras?|haldi|mehendi|sangeet|nikah|walima|mehr|rukhsati|milad|vidaai|roka|manjha|baraat|griha pravesh)/)?.[1];
     if (word) {
       const r = runRitual(weddingId, word.replace(/s$/, ""));
-      sources.push("Shaadi OS ritual guide");
+      sources.push("Taiyaari ritual guide");
       const items = r.items.map((i) => `• ${i.item}`).join("\n");
       return {
         text: `**${word[0].toUpperCase() + word.slice(1)}**: ${r.matchingEvents[0] ? `part of your ${r.matchingEvents[0].name} event. ` : ""}${items ? `What you'll need:\n${items}` : "I don't have a curated list for this yet."}\n\n${r.tips[0] ?? ""}\n\nCustoms vary by family; confirm the details with your officiant.`,
@@ -349,7 +358,7 @@ export function demoAssistant(weddingId: string, rawMessage: string): AssistantR
 
   sources.push("Your wedding plan");
   return {
-    text: `You're ${s.progressPct}% done with vendors and ${s.daysToGo ?? "?"} days out. ${s.budget.committed ? `₹${(s.budget.committed / 1e5).toFixed(1)} L of ₹${(s.budget.total / 1e5).toFixed(1)} L is committed.` : ""}\n\nWhat I'd focus on next:\n${s.risks.slice(0, 3).map((r) => `• ${r}`).join("\n") || "• Nothing urgent. Nice work!"}\n\nTry asking: "find a caterer under 8 lakh", "what do we need for Saptapadi?" or "add a task to book the ghodi".`,
+    text: `You're ${s.progressPct}% done with vendors and ${s.daysToGo ?? "?"} days out. ${"budget" in s && s.budget.committed ? `₹${(s.budget.committed / 1e5).toFixed(1)} L of ₹${(s.budget.total / 1e5).toFixed(1)} L is committed.` : ""}\n\nWhat I'd focus on next:\n${s.risks.slice(0, 3).map((r) => `• ${r}`).join("\n") || "• Nothing urgent. Nice work!"}\n\nTry asking: "find a caterer under 8 lakh", "what do we need for Saptapadi?" or "add a task to book the ghodi".`,
     actions,
     sources,
     mode: "demo",
@@ -370,7 +379,7 @@ export function confirmAction(weddingId: string, action: ProposedAction, viewer?
       guestCount: s.peakGuests,
       budgetMin: Math.round(planned * 0.8),
       budgetMax: planned,
-      notes: action.input.notes ? `${action.input.notes} (via assistant)` : "Shared via the Shaadi OS assistant",
+      notes: action.input.notes ? `${action.input.notes} (via assistant)` : "Shared via the Taiyaari assistant",
       callbackWindow: action.input.callbackWindow,
       consent: true,
     }, viewer);

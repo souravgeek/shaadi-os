@@ -7,6 +7,7 @@ import { eventColor } from "@/lib/eventColor";
 import { BRAND } from "@/lib/brand";
 import { fmtDay } from "@/lib/format";
 import { readKeys } from "@/server/access";
+import { currentUser } from "@/server/auth";
 import { loadDB, readDB } from "@/server/store";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,8 @@ export default async function Landing() {
   await loadDB();
   const db = readDB();
   const keys = await readKeys();
-  const mine = db.weddings.filter((w) => !w.isDemo && keys[w.id]);
+  const user = await currentUser();
+  const mine = db.weddings.filter((w) => !w.isDemo && (keys[w.id] || user?.memberships.some((m) => m.weddingId === w.id)));
   const demo = db.weddings.find((w) => w.id === "wed_demo_hindu");
   const demoEvents = demo ? db.events.filter((e) => e.weddingId === demo.id && e.enabled).sort((a, b) => `${a.date}${a.startTime}`.localeCompare(`${b.date}${b.startTime}`)) : [];
   const days = demo?.mainDate ? daysBetween(today(), demo.mainDate) : undefined;
@@ -27,17 +29,16 @@ export default async function Landing() {
         <section className="grid gap-12 py-14 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:py-20">
           <div>
             <p className="font-deva text-lg text-maroon-700">{BRAND.hindiTagline}</p>
-            <h1 className="mt-3 font-serif text-5xl leading-[1.05] tracking-tight sm:text-6xl">
-              260 guests, five events, one family WhatsApp group. Here is the plan instead.
-            </h1>
-            <p className="mt-5 max-w-xl text-lg text-muted">
+            <h1 className="mt-3 font-serif text-5xl leading-[1.05] tracking-tight sm:text-6xl">{BRAND.heroLine}</h1>
+            <p className="mt-4 font-serif text-xl">260 guests, five events, one family WhatsApp group. Here is the plan instead.</p>
+            <p className="mt-4 max-w-xl text-lg text-muted">
               Tell us your tradition, city and budget. You get your events with times, a checklist worked back from the date, a budget with who pays what, guest lists with RSVPs, rooms and menus that count themselves. The whole family plans in one place, each with their own part.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href="/onboarding/new" className="btn-primary min-h-12 px-6 text-base">Start planning</Link>
               <Link href="/w/wed_demo_hindu" className="btn-secondary min-h-12 px-6 text-base">See a sample wedding</Link>
             </div>
-            <p className="mt-4 text-sm text-muted">Free while we're in beta. No sign-up needed to look around.</p>
+            <p className="mt-4 text-sm text-muted">{BRAND.tagline} Free while we're in beta. No sign-up needed to look around.</p>
           </div>
           {demo && (
             <div className="rounded-[18px] border border-line bg-paper p-6">
@@ -63,7 +64,7 @@ export default async function Landing() {
 
         {mine.length > 0 && (
           <section className="border-t border-rule py-10">
-            <h2 className="font-serif text-2xl">Your weddings on this device</h2>
+            <h2 className="font-serif text-2xl">{user ? "Your weddings" : "Your weddings on this device"}</h2>
             <ul className="mt-4 divide-y divide-rule">
               {mine.map((w) => (
                 <li key={w.id}>

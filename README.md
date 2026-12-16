@@ -1,4 +1,6 @@
-# Shaadi OS
+# Taiyaari (तैयारी)
+
+*Shaadi ki taiyaari, sorted.* Formerly Shaadi OS; the repository keeps its old name.
 
 A free planning workspace for Indian weddings, built for the whole family: events with times, a
 checklist worked back from the date, a budget with who pays what, guest lists with RSVP links,
@@ -24,7 +26,7 @@ npm test           # 77 tests: domain logic, permissions, store, consistency, en
 1. `/` then **See a sample wedding**: Ananya & Rohan, Hindu Punjabi destination wedding in Jaipur, 84 days to go (dates are relative to today, so the countdown never goes stale).
 2. The **Viewing as** chip at the top switches between family members: the couple, Rajesh (primary contact, approves up to ₹1 L), Meera and Karan (family, own tasks and guest quotas, no budget), Simran (coordinator, no money). Each role changes the home screen, the navigation, the data shown and the actions allowed, and the server enforces it.
 3. The **Demo** tab (bottom left, or Shift+D) has: simulate vendor replies, simulate an RSVP wave, time travel, Present mode and Reset demo. It only exists inside the sample weddings.
-4. **Start planning** creates a real wedding. It's private to the device that created it; family members join through personal invite links (Family and settings).
+4. **Start planning** creates a real wedding, private to you. Sign in with your phone or Google to open it on any device; family members join through personal invite links (Family and settings). Family collaborators never see money.
 
 ## Architecture
 
@@ -49,7 +51,7 @@ tests/                   vitest
 
 | Built and working | Not built (needs an outside service or a decision) |
 |---|---|
-| Persistent storage on Netlify (Blobs) or Postgres; new weddings survive | Phone OTP / Google sign-in, sessions across devices (device keys stand in) |
+| Persistent storage on Netlify (Blobs) or Postgres; new weddings survive | Phone and Google sign-in switch on when their keys are set (docs/setup.md) |
 | Workspace generator (idempotent), 9-step onboarding with pincode lookup, payer split, interfaith review, sample fill | Row Level Security in Postgres (enforced in the app layer instead) |
 | Real roles with server-side checks; personal invite links; family quotas with approval | Sending WhatsApp, SMS, email (invites, vendor outreach and delay notices are recorded, not sent) |
 | Overview, Events v2 with spine, toggles, times, checks; Day-of with delay cascade | Real telephony for AI calls (calls are simulated) |

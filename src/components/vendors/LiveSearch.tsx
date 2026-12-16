@@ -21,7 +21,7 @@ const ASK: Record<string, string[]> = {
  * capacity are "ask for a quote", ratings only with their source, and nothing about the couple is
  * shared with a business that hasn't joined.
  */
-export function LiveSearch({ weddingId, categoryId, categoryLabel, pincode: initialPin, area, shortlisted, canShortlist, canBook, isDemo }: { weddingId: string; categoryId: string; categoryLabel: string; pincode?: string; area?: string; shortlisted: ListingRecord[]; canShortlist: boolean; canBook: boolean; isDemo: boolean }) {
+export function LiveSearch({ weddingId, categoryId, categoryLabel, pincode: initialPin, area, shortlisted, canShortlist, canBook, isDemo, showMoney = true }: { weddingId: string; categoryId: string; categoryLabel: string; pincode?: string; area?: string; shortlisted: ListingRecord[]; canShortlist: boolean; canBook: boolean; isDemo: boolean; showMoney?: boolean }) {
   const router = useRouter();
   const [pin, setPin] = useState(initialPin ?? "");
   const [radius, setRadius] = useState(10);
@@ -91,12 +91,12 @@ export function LiveSearch({ weddingId, categoryId, categoryLabel, pincode: init
                   <span className="font-medium">{l.name}</span>
                   <span className="chip border border-line text-muted">{l.source === "manual" ? "Added by you" : "Public listing"}</span>
                   <span className="chip bg-rule">{l.status.replace("_", " ")}</span>
-                  {l.quoteAmount && <span className="tnum text-muted">Quote {inr(l.quoteAmount)}</span>}
+                  {l.quoteAmount && showMoney && <span className="tnum text-muted">Quote {inr(l.quoteAmount)}</span>}
                   {l.invitedAt && <span className="text-xs text-muted">Invite recorded: awaiting vendor</span>}
                   <span className="ml-auto flex flex-wrap gap-1">
                     {l.phone && <a className="btn-ghost min-h-8 px-2 text-xs" href={`tel:${l.phone.replace(/\s/g, "")}`} onClick={() => log(l.id, "called")}><Icon name="phone" size={12} />Call</a>}
                     {canShortlist && <button className="btn-ghost min-h-8 px-2 text-xs" onClick={() => setLogFor(logFor === l.id ? null : l.id)}>Log</button>}
-                    {canShortlist && l.source !== "manual" && !l.invitedAt && <button className="btn-ghost min-h-8 px-2 text-xs" onClick={() => log(l.id, "invited")}>Invite to Shaadi OS</button>}
+                    {canShortlist && l.source !== "manual" && !l.invitedAt && <button className="btn-ghost min-h-8 px-2 text-xs" onClick={() => log(l.id, "invited")}>Invite to Taiyaari</button>}
                     {canShortlist && <button className="btn-ghost min-h-8 px-2 text-xs" aria-label={`Remove ${l.name}`} onClick={() => act(() => api(`/api/weddings/${weddingId}/listings/${l.id}`, "DELETE"))}><Icon name="x" size={12} /></button>}
                   </span>
                 </div>
@@ -114,7 +114,7 @@ export function LiveSearch({ weddingId, categoryId, categoryLabel, pincode: init
               </li>
             ))}
           </ul>
-          <p className="mt-1 text-xs text-muted">"Invite to Shaadi OS" records your request. Nothing about you is shared until the business claims its listing and accepts our terms; outreach messages need a messaging provider and are not sent automatically in the beta.</p>
+          <p className="mt-1 text-xs text-muted">"Invite to Taiyaari" records your request. Nothing about you is shared until the business claims its listing and accepts our terms; outreach messages need a messaging provider and are not sent automatically in the beta.</p>
         </div>
       )}
 

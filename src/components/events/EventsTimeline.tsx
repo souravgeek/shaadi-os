@@ -12,7 +12,7 @@ import { Icon } from "../Icon";
 
 interface Row { event: WeddingEvent; impact: { meals: number; vendors: string[]; amount: number }; capacity?: { planned: number; invited: number; confirmed: number } }
 
-export function EventsTimeline({ weddingId, events, checks, cities, canEdit, canToggle, alcoholFree, weddingPincode }: { weddingId: string; events: Row[]; checks: EventCheck[]; cities: { id: string; label: string }[]; canEdit: boolean; canToggle: boolean; alcoholFree: boolean; weddingPincode?: string }) {
+export function EventsTimeline({ weddingId, events, checks, cities, canEdit, canToggle, alcoholFree, weddingPincode, showMoney }: { weddingId: string; events: Row[]; checks: EventCheck[]; cities: { id: string; label: string }[]; canEdit: boolean; canToggle: boolean; alcoholFree: boolean; weddingPincode?: string; showMoney: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState<string | null>(null);
   const [draft, setDraft] = useState<Partial<WeddingEvent>>({});
@@ -67,7 +67,7 @@ export function EventsTimeline({ weddingId, events, checks, cities, canEdit, can
                   <p className="mt-1 text-xs text-muted">
                     {e.enabled ? "Turning this off" : "Turning this on"} {e.enabled ? "removes" : "adds"} {impact.meals ? `${impact.meals} meals` : "no meals"}
                     {impact.vendors.length ? `, ${impact.vendors.map((c) => categoryById(c)?.singular.toLowerCase()).join(", ")}` : ""}
-                    {impact.amount ? ` and about ${inrShort(impact.amount)} of food` : ""} {e.enabled ? "from" : "to"} your plan.
+                    {impact.amount && showMoney ? ` and about ${inrShort(impact.amount)} of food` : ""} {e.enabled ? "from" : "to"} your plan.
                   </p>
                   {mine.map((c, i) => <p key={i} className={cx("mt-1 text-sm", c.severity === "warning" ? "text-warn-600" : "text-info-600")}><Icon name={c.severity === "warning" ? "alert" : "info"} size={13} className="mr-1 inline" />{c.message}</p>)}
                   {e.ritualDifference && <p className="mt-1 text-sm text-warn-600">{e.ritualDifference}</p>}

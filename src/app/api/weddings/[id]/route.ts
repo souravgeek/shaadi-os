@@ -1,10 +1,14 @@
 import { forgetKey, guard } from "@/server/access";
+import { can } from "@/domain/permissions";
 import { body, handle } from "@/server/http";
 import { deleteWedding, getWedding, updateWedding } from "@/server/services";
 export const GET = handle(async (_req, p: { id: string }) => {
-  await guard(p.id);
+  const viewer = await guard(p.id);
   const b = getWedding(p.id);
-  const { ownerKeyHash: _o, ...wedding } = b.wedding;
+  const { ownerKeyHash: _o, ...full } = b.wedding;
+  // Family collaborators don't see money (decision 2026-12-16).
+  const { totalBudget: _t, budgetSplit: _s, approvalLimit: _a, twoPersonThreshold: _2, payerSplit: _p, flexibilityPct: _f, ...noMoney } = full;
+  const wedding = can(viewer.role, "budget.view") ? full : noMoney;
   return { ...b, wedding, contacts: b.contacts.map(({ inviteKeyHash: _k, ...c }) => c) };
 });
 export const PATCH = handle(async (req, p: { id: string }) => {

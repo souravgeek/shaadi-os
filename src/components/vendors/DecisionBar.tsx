@@ -45,7 +45,7 @@ export function DecisionBar({
       <section className="card border-henna-600/30 bg-henna-100/40">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-henna-600">Locked:</span>
-          <span className="font-medium">Booked through Shaadi OS: {booking.vendorName}</span>
+          <span className="font-medium">Booked through Taiyaari: {booking.vendorName}</span>
           <span className="ml-auto font-serif text-lg font-semibold">{inr(booking.contractAmount)}</span>
         </div>
         <ul className="mt-2 flex flex-wrap gap-2 text-xs text-muted">

@@ -13,7 +13,7 @@ export function setCookie(k: string, v: string, days = 365) {
   document.cookie = `${k}=${encodeURIComponent(v)}; path=/; max-age=${days * 86400}; samesite=lax`;
 }
 
-export function TopBar({ id, couple, isDemo, daysToGo, viewer, people, lang, readOnly }: { id: string; couple: string; isDemo: boolean; daysToGo?: number; viewer: { name: string; relation?: string; roleLabel: string; contactId?: string; isOwnerView: boolean }; people: Person[]; lang: string; readOnly: boolean }) {
+export function TopBar({ id, couple, isDemo, daysToGo, viewer, people, lang, readOnly, account }: { id: string; couple: string; isDemo: boolean; daysToGo?: number; viewer: { name: string; relation?: string; roleLabel: string; contactId?: string; isOwnerView: boolean }; people: Person[]; lang: string; readOnly: boolean; account: string | null }) {
   const router = useRouter();
   const path = usePathname();
   const [menu, setMenu] = useState(false);
@@ -31,14 +31,20 @@ export function TopBar({ id, couple, isDemo, daysToGo, viewer, people, lang, rea
   const others = people.filter((p) => p.role !== "owner" || isDemo);
   return (
     <header className="sticky top-0 z-30 border-b border-rule bg-ivory/95 backdrop-blur">
+      {!isDemo && !account && !readOnly && (
+        <div className="bg-marigold-100 px-4 py-1.5 text-center text-xs text-warn-600">
+          This plan lives on this device only. <Link className="font-semibold underline" href={`/signin?next=/w/${id}`}>Sign in</Link> to open it on your phone and other devices.
+        </div>
+      )}
       {readOnly && <div className="bg-info-100 px-4 py-1 text-center text-xs text-info-600">Support view: read-only. Every view is logged.</div>}
       <div className="mx-auto flex max-w-[1320px] items-center gap-3 px-4 py-2.5">
-        <Link href="/" className="font-serif text-lg font-semibold">{BRAND.name}</Link>
+        <Link href="/" className="flex items-baseline gap-1 font-serif text-lg font-semibold">{BRAND.name}<span className="hidden font-deva text-xs font-normal text-maroon-700 sm:inline" aria-hidden>{BRAND.devanagari}</span></Link>
         <span className="hidden text-line sm:inline">/</span>
         <Link href={`/w/${id}`} className="hidden truncate text-sm font-medium sm:inline">{couple}</Link>
         {isDemo && <span className="chip border border-line text-muted">Sample wedding</span>}
         {!onHome && daysToGo !== undefined && <span className="hidden text-sm text-muted lg:inline">{daysToGo >= 0 ? `${daysToGo} days to go` : `${-daysToGo} days since the wedding`}</span>}
         <div className="ml-auto flex items-center gap-2">
+          <Link href={account ? "/account" : `/signin?next=/w/${id}`} className="hidden text-sm text-muted hover:text-ink sm:inline">{account ? account.split(" ")[0] : "Sign in"}</Link>
           <select aria-label="Language" value={lang} onChange={(e) => { setCookie("lang", e.target.value); router.refresh(); }} className="min-h-9 rounded-[6px] border border-line bg-paper px-2 text-sm">
             <option value="en">English</option>
             <option value="hi">हिन्दी</option>

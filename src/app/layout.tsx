@@ -10,9 +10,9 @@ const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", axe
 const deva = Noto_Serif_Devanagari({ subsets: ["devanagari"], variable: "--font-noto-deva", weight: ["400", "600"] });
 
 export const metadata: Metadata = {
-  title: `${BRAND.name}: plan an Indian wedding with your whole family`,
-  description: BRAND.tagline,
-  manifest: "/manifest.webmanifest",
+  title: `${BRAND.name}: ${BRAND.heroLine}`,
+  description: `${BRAND.tagline} ${BRAND.englishTagline}`,
+  openGraph: { title: `${BRAND.name} (${BRAND.devanagari})`, description: BRAND.tagline, siteName: BRAND.name },
 };
 export const viewport: Viewport = { themeColor: "#faf6ef", width: "device-width", initialScale: 1 };
 

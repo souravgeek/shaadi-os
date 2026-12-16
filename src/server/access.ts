@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { setClockOffset } from "@/domain/dates";
 import { can, roleOf, whoCan, type Capability } from "@/domain/permissions";
 import type { ActorRole, Contact, Side, Wedding } from "@/domain/types";
+import { currentUser } from "./auth";
 import { Forbidden, NotFound } from "./errors";
 import { loadDB, readDB } from "./store";
 
@@ -66,11 +67,18 @@ export async function forgetKey(weddingId: string) {
 }
 
 /** A real admin holds the ADMIN_KEY (set it in the hosting environment). */
+/**
+ * A real admin either holds ADMIN_KEY, or is signed in with a Google account whose verified email
+ * is in ADMIN_EMAILS (Google's own 2-step verification is the second factor).
+ */
 export async function isRealAdmin(): Promise<boolean> {
   const key = process.env.ADMIN_KEY;
-  if (!key) return false;
   const got = (await cookies()).get(COOKIE_ADMIN)?.value;
-  return !!got && got.length === key.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(key));
+  if (key && got && got.length === key.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(key))) return true;
+  const allow = (process.env.ADMIN_EMAILS ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  if (!allow.length) return false;
+  const u = await currentUser();
+  return !!(u?.googleSub && u.email && allow.includes(u.email.toLowerCase()));
 }
 
 /**
@@ -111,6 +119,18 @@ export async function viewerFor(wedding: Wedding, contacts: Contact[]): Promise<
     const c = contacts.find((x) => x.id === contactId);
     if (c?.inviteKeyHash && sha256(key) === c.inviteKeyHash) return personFrom(c, "member");
   }
+  // Signed-in account: works on any device (Part B §17).
+  const user = await currentUser();
+  const m = user?.memberships.find((x) => x.weddingId === wedding.id);
+  if (m?.kind === "owner") {
+    const preview = contacts.find((c) => c.id === persona && roleOf(c) !== "owner");
+    if (preview) return { ...personFrom(preview, "owner"), via: "owner" };
+    return personFrom(owners[0], "owner");
+  }
+  if (m?.kind === "member") {
+    const c = contacts.find((x) => x.id === m.contactId);
+    if (c) return personFrom(c, "member");
+  }
   if (await isRealAdmin()) return { role: "admin", name: "Support", via: "admin", readOnly: true };
   return null;
 }
@@ -144,4 +164,24 @@ export async function applyClock(weddingId?: string) {
   if (!isDemoId(weddingId)) return setClockOffset(0);
   const v = Number((await cookies()).get(COOKIE_CLOCK)?.value ?? 0);
   setClockOffset(Number.isFinite(v) ? v : 0);
+}
+
+/**
+ * When someone signs in, the weddings this device holds keys for become part of their account,
+ * so they open on any device from then on (claims the draft, Part B §17.2).
+ */
+export async function claimDeviceWeddings(userId: string, add: (m: { weddingId: string; kind: "owner" | "member"; contactId?: string }) => void) {
+  const keys = await readKeys();
+  const db = readDB();
+  for (const [weddingId, token] of Object.entries(keys)) {
+    const w = db.weddings.find((x) => x.id === weddingId);
+    if (!w) continue;
+    if (token.startsWith("o.") && w.ownerKeyHash && sha256(token.slice(2)) === w.ownerKeyHash) add({ weddingId, kind: "owner" });
+    else if (token.startsWith("m.")) {
+      const [, contactId, key] = token.split(".");
+      const c = db.contacts.find((x) => x.id === contactId && x.weddingId === weddingId);
+      if (c?.inviteKeyHash && sha256(key) === c.inviteKeyHash) add({ weddingId, kind: "member", contactId });
+    }
+  }
+  void userId;
 }

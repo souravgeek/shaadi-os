@@ -152,6 +152,7 @@ export function adminOverview(mode: "real" | "demo", sinceDays = 30) {
   return {
     mode,
     cards: {
+      accounts: { total: db.users.length, now: db.users.filter((u) => u.createdAt >= since).length, phone: db.users.filter((u) => u.phone).length, google: db.users.filter((u) => u.googleSub).length },
       newWeddings: { now: realWeddings.filter((w) => w.createdAt >= since).length, prev: realWeddings.filter((w) => w.createdAt >= prevSince && w.createdAt < since).length },
       activeWeddings: new Set(db.audit.filter((a) => a.at >= new Date(Date.now() - 7 * 86_400_000).toISOString() && a.weddingId && inScope.has(a.weddingId)).map((a) => a.weddingId)).size,
       onboardingCompletion: started.size ? Math.round((weddingsWith("onboarding_completed").size / started.size) * 100) : 0,

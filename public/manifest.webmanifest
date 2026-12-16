@@ -1,9 +1,0 @@
-{
-  "name": "Shaadi OS",
-  "short_name": "Shaadi OS",
-  "start_url": "/",
-  "display": "standalone",
-  "background_color": "#fbf7f1",
-  "theme_color": "#8a2241",
-  "icons": []
-}

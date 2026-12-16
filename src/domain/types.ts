@@ -555,3 +555,23 @@ export interface FeedbackItem {
   createdAt: ISODateTime;
 }
 export interface AnalyticsEvent { id: string; name: string; at: ISODateTime; weddingId?: string; demo: boolean; props: Record<string, string | number | boolean | undefined> }
+
+// ---------- Accounts (Part B §17) ----------
+export interface Membership { weddingId: string; kind: "owner" | "member"; contactId?: string; addedAt: ISODateTime }
+export interface User {
+  id: string;
+  name?: string;
+  phone?: string; // +91XXXXXXXXXX
+  email?: string;
+  googleSub?: string;
+  createdAt: ISODateTime;
+  lastSeenAt: ISODateTime;
+  consentAt?: ISODateTime;
+  productEmails?: boolean;
+  roleType?: "couple" | "family" | "planner" | "vendor";
+  language?: string;
+  /** Bumped by "sign out everywhere"; sessions carry the version they were issued with. */
+  sessionVersion: number;
+  memberships: Membership[];
+}
+export interface OtpChallenge { phone: string; codeHash: string; expiresAt: ISODateTime; attempts: number; sentAt: ISODateTime }

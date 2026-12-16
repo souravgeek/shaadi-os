@@ -27,6 +27,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
   if (!cat) notFound();
   const { allow } = await pageCtx(id);
   if (!(await pageCtx(id)).allow("vendors.view") && (await pageCtx(id)).viewer.role !== "admin") denied();
+  const showMoney = allow("budget.view");
   const s = weddingState(id);
   const w = s.wedding;
   const shortlisted = await Promise.all(listListings(id).filter((l) => l.categoryId === category).map(async (l) => (l.source === "google" ? { ...l, ...(await googlePlace(l.sourceId).then((p) => (p ? { name: p.name, address: p.address, phone: p.phone, website: p.website } : { name: "Google Maps place (details unavailable)" }))) } : l)));
@@ -77,7 +78,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
         <div>
           <h1 className="font-serif text-3xl">{cat.singular}</h1>
           <p className="mt-1 text-sm text-muted">
-            {isRequiredCategory(category) ? "Essential" : "Optional"} · budget {inrShort(planned)} · needed for {relevantEvents.map((e) => e.name).join(", ") || "no events that are switched on"} · usually booked {Math.round(cat.leadTimeDays / 30)} months ahead
+            {isRequiredCategory(category) ? "Essential" : "Optional"}{showMoney ? ` · budget ${inrShort(planned)}` : ""} · needed for {relevantEvents.map((e) => e.name).join(", ") || "no events that are switched on"} · usually booked {Math.round(cat.leadTimeDays / 30)} months ahead
           </p>
         </div>
         {w.isDemo && <SimulateButton weddingId={id} />}
@@ -104,7 +105,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
                   </div>
                   <LeadTimeline status={l.status} />
                   {q.map((quote) => (
-                    <div key={quote.id} className="mt-2 rounded-[10px] border border-line bg-paper p-3 text-sm">
+                    showMoney && <div key={quote.id} className="mt-2 rounded-[10px] border border-line bg-paper p-3 text-sm">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">Quote{quote.version ? ` v${quote.version}` : ""}: {inr(quote.totals.total)}</span>
                         <span className="text-xs text-muted">
@@ -144,10 +145,11 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
         canShortlist={allow("vendors.shortlist")}
         canBook={allow("vendors.finalize")}
         isDemo={!!w.isDemo}
+        showMoney={showMoney}
       />
 
       {/* Sample marketplace: demo weddings only */}
-      {w.isDemo && (
+      {w.isDemo && allow("vendors.shortlist") && (
         <>
           <h2 className="font-serif text-2xl">Sample partner vendors</h2>
           <p className="-mt-3 text-sm text-muted">Synthetic vendors so you can try the full flow: share contact, quote, counter-offer, book, test payment. They are not real businesses.</p>

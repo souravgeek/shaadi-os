@@ -64,7 +64,7 @@ export function MembersPanel({ weddingId, isDemo, members, routing }: { weddingI
                 {links[m.id] && (
                   <span className="flex gap-1">
                     <button className="btn-secondary min-h-8 py-1 text-xs" onClick={() => { navigator.clipboard?.writeText(links[m.id]); setMsg(`Link for ${m.name} copied`); }}><Icon name="copy" size={12} />Copy</button>
-                    <a className="btn-secondary min-h-8 py-1 text-xs" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`Join our wedding plan on Shaadi OS: ${links[m.id]}`)}`}><Icon name="share" size={12} />WhatsApp</a>
+                    <a className="btn-secondary min-h-8 py-1 text-xs" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`Join our wedding plan on Taiyaari: ${links[m.id]}`)}`}><Icon name="share" size={12} />WhatsApp</a>
                   </span>
                 )}
               </div>

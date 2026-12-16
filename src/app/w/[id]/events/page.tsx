@@ -30,6 +30,7 @@ export default async function EventsPage({ params }: { params: Promise<{ id: str
         canToggle={allow("events.toggle")}
         alcoholFree={templatesFor(s.wedding.traditionIds).some((t) => t.alcoholFree)}
         weddingPincode={s.wedding.pincode}
+        showMoney={allow("budget.view")}
       />
     </div>
   );

@@ -4,7 +4,7 @@ import { body, handle, qs } from "@/server/http";
 import { createQuote, listLeads, listQuotes } from "@/server/services";
 export const GET = handle(async (req) => {
   const weddingId = qs(req).get("weddingId") ?? undefined;
-  if (weddingId) await guard(weddingId);
+  if (weddingId) await guard(weddingId, "budget.view");
   return listQuotes({ weddingId, vendorId: qs(req).get("vendorId") ?? undefined, leadId: qs(req).get("leadId") ?? undefined }).filter((q) => weddingId || q.weddingId.startsWith("wed_demo"));
 });
 // Vendor portal: sample vendors quote on demo weddings only.

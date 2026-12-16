@@ -39,6 +39,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <div className="space-y-8">
             <section className="grid grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-4">
               {[
+                ["Accounts", a.cards.accounts.total, `${a.cards.accounts.now} new in 30 days · phone ${a.cards.accounts.phone}, Google ${a.cards.accounts.google}`],
                 ["New weddings (30 days)", a.cards.newWeddings.now, delta(a.cards.newWeddings.now, a.cards.newWeddings.prev)],
                 ["Active weddings (7 days)", a.cards.activeWeddings, ""],
                 ["Onboarding completion", `${a.cards.onboardingCompletion}%`, ""],

@@ -11,7 +11,7 @@ import { Empty } from "../ui";
 
 type Arrival = { name: string; household: string; people: number; arrival?: string; departure?: string; mode?: string; point?: string; city?: string };
 
-export function StayBoard({ weddingId, grid, hotels, households, allocations, lists, arrivals, canManage, mainDate }: { weddingId: string; grid: NightRow[]; hotels: HotelBlock[]; households: Household[]; allocations: RoomAllocation[]; lists: { hotel: HotelBlock; rows: string[]; diff: { added: string[]; removed: string[] }; cost: number }[]; arrivals: Arrival[]; canManage: boolean; mainDate?: string }) {
+export function StayBoard({ weddingId, grid, hotels, households, allocations, lists, arrivals, canManage, mainDate, showMoney }: { weddingId: string; grid: NightRow[]; hotels: HotelBlock[]; households: Household[]; allocations: RoomAllocation[]; lists: { hotel: HotelBlock; rows: string[]; diff: { added: string[]; removed: string[] }; cost: number }[]; arrivals: Arrival[]; canManage: boolean; mainDate?: string; showMoney: boolean }) {
   const router = useRouter();
   const [tab, setTab] = useState<"rooms" | "travel">("rooms");
   const [msg, setMsg] = useState("");
@@ -88,7 +88,7 @@ export function StayBoard({ weddingId, grid, hotels, households, allocations, li
                 return (
                   <div key={h.id} onDragOver={(e) => e.preventDefault()} onDrop={() => drag && move(drag, h.id)} className={cx("rounded-[10px] border p-3", drag ? "border-maroon-500" : "border-line")}>
                     <h3 className="text-sm font-semibold">{h.name}</h3>
-                    <p className="text-xs text-muted">{h.roomType} · {used}/{h.rooms} rooms · {inr(h.ratePerNight)} a night · paid by {h.payer === "self" ? "guests" : `${h.payer} side`}{h.releaseDate ? ` · unused rooms release ${fmtDay(h.releaseDate)}` : ""}</p>
+                    <p className="text-xs text-muted">{h.roomType} · {used}/{h.rooms} rooms{showMoney ? ` · ${inr(h.ratePerNight)} a night` : ""} · paid by {h.payer === "self" ? "guests" : `${h.payer} side`}{h.releaseDate ? ` · unused rooms release ${fmtDay(h.releaseDate)}` : ""}</p>
                     <ul className="mt-2 space-y-1.5">{mine.map(card)}</ul>
                   </div>
                 );
@@ -102,7 +102,7 @@ export function StayBoard({ weddingId, grid, hotels, households, allocations, li
               {lists.map((l) => (
                 <div key={l.hotel.id} className="mt-3 border-t border-rule pt-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium">{l.hotel.name} <span className="text-sm text-muted">· estimated {inr(l.cost)}</span></span>
+                    <span className="font-medium">{l.hotel.name} {showMoney && <span className="text-sm text-muted">· estimated {inr(l.cost)}</span>}</span>
                     <span className="flex gap-2">
                       <a className="btn-secondary min-h-9" href={`/api/weddings/${weddingId}/hotels/${l.hotel.id}`}><Icon name="download" size={14} />CSV</a>
                       {canManage && <button className="btn-ghost min-h-9" disabled={busy} onClick={() => call(async () => (await api(`/api/weddings/${weddingId}/hotels/${l.hotel.id}`, "POST", {}), "Marked as sent; later changes will show here"))}>Mark as sent</button>}

@@ -14,6 +14,8 @@ import type {
   Contact,
   FeedbackItem,
   FinalizedVendorRecord,
+  OtpChallenge,
+  User,
   Guest,
   HotelBlock,
   InviteOverride,
@@ -87,6 +89,8 @@ export interface DB {
   listings: ListingRecord[];
   feedback: FeedbackItem[];
   analytics: AnalyticsEvent[];
+  users: User[];
+  otps: OtpChallenge[];
 }
 
 const DB_VERSION = 2;
@@ -123,6 +127,8 @@ export function emptyDB(): DB {
     listings: [],
     feedback: [],
     analytics: [],
+    users: [],
+    otps: [],
   };
 }
 
@@ -294,6 +300,11 @@ async function loadOrSeed(): Promise<Loaded> {
     if (v !== null) return { db: seeded, version: v };
   }
   throw new Error("Could not initialise the store");
+}
+
+/** Load once per render if nothing is loaded yet (headers, small server components). */
+export async function ensureLoaded() {
+  if (!als.getStore() && !snapshot) await loadDB();
 }
 
 /** Load the latest data for a page render. Refreshes the shared demo weddings once a week. */
