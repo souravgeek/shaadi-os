@@ -18,8 +18,38 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((parseDate(to).getTime() - parseDate(from).getTime()) / DAY);
 }
 
+/**
+ * Demo "time travel" (Part A §4.2): shifts what the app treats as today. Only ever set for the
+ * shared demo weddings; real workspaces always run on the real date.
+ */
+let clockOffsetDays = 0;
+export function setClockOffset(days: number) {
+  clockOffsetDays = Number.isFinite(days) ? Math.max(-400, Math.min(400, Math.round(days))) : 0;
+}
+export function clockOffset() {
+  return clockOffsetDays;
+}
+
 export function today(): string {
-  return toISODate(new Date());
+  return toISODate(new Date(Date.now() + clockOffsetDays * DAY));
+}
+
+/** "now" on the same shifted clock, for SLA timers and due dates in demos. */
+export function nowShifted(): string {
+  return new Date(Date.now() + clockOffsetDays * DAY).toISOString();
+}
+
+/** Minutes since midnight for "HH:MM"; times before 06:00 count as after midnight (late events). */
+export function minutesOf(hhmm?: string): number | undefined {
+  if (!hhmm || !/^\d{1,2}:\d{2}$/.test(hhmm)) return undefined;
+  const [h, m] = hhmm.split(":").map(Number);
+  const mins = h * 60 + m;
+  return h < 6 ? mins + 24 * 60 : mins;
+}
+
+export function hhmm(mins: number): string {
+  const m = ((Math.round(mins) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 }
 
 export interface DateInsight {

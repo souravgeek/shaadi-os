@@ -1,44 +1,288 @@
 {
-  "_doc": "leadTimeDays = book at least this many days before the main wedding date. bucket = budget bucket the spend rolls into.",
+  "_doc": "leadTimeDays = book at least this many days before the main wedding date. bucket = budget bucket the spend rolls into. required = counts towards the progress denominator (Part D §28.3.5); other categories are optional. singular/plural feed the copy.",
   "categories": [
-    { "id": "venue", "label": "Venue", "bucket": "venue", "leadTimeDays": 270, "icon": "🏛️", "priceUnit": "per_event" },
-    { "id": "caterer", "label": "Caterer", "bucket": "catering", "leadTimeDays": 210, "icon": "🍛", "priceUnit": "per_plate" },
-    { "id": "decorator", "label": "Decorator", "bucket": "decor", "leadTimeDays": 180, "icon": "🌸", "priceUnit": "per_event" },
-    { "id": "photographer", "label": "Photographer / Videographer", "bucket": "photography", "leadTimeDays": 240, "icon": "📸", "priceUnit": "package" },
-    { "id": "officiant", "label": "Pandit / Maulvi / Qazi", "bucket": "rituals", "leadTimeDays": 120, "icon": "🪔", "priceUnit": "per_event" },
-    { "id": "makeup", "label": "Makeup artist", "bucket": "makeup", "leadTimeDays": 150, "icon": "💄", "priceUnit": "package" },
-    { "id": "mehendi", "label": "Mehendi artist", "bucket": "makeup", "leadTimeDays": 90, "icon": "🖐️", "priceUnit": "per_event" },
-    { "id": "band_baraat", "label": "Band / Baraat / Dhol / Ghodi", "bucket": "entertainment", "leadTimeDays": 90, "icon": "🥁", "priceUnit": "per_event" },
-    { "id": "dj_sound", "label": "DJ / Sound / Lighting", "bucket": "entertainment", "leadTimeDays": 90, "icon": "🎧", "priceUnit": "per_event" },
-    { "id": "entertainment", "label": "Entertainers / Choreographer", "bucket": "entertainment", "leadTimeDays": 90, "icon": "💃", "priceUnit": "package" },
-    { "id": "planner", "label": "Wedding planner / coordinator", "bucket": "misc", "leadTimeDays": 300, "icon": "🗂️", "priceUnit": "package" },
-    { "id": "guest_stay", "label": "Guest stay (hotels)", "bucket": "travel_stay", "leadTimeDays": 150, "icon": "🏨", "priceUnit": "per_room_night" },
-    { "id": "guest_travel", "label": "Guest travel / ticketing", "bucket": "travel_stay", "leadTimeDays": 75, "icon": "✈️", "priceUnit": "package" },
-    { "id": "local_transport", "label": "Local transport", "bucket": "travel_stay", "leadTimeDays": 45, "icon": "🚌", "priceUnit": "per_day" },
-    { "id": "invitations", "label": "Invitation cards", "bucket": "gifts", "leadTimeDays": 75, "icon": "💌", "priceUnit": "per_piece" },
-    { "id": "attire", "label": "Bridal / groom attire", "bucket": "attire", "leadTimeDays": 120, "icon": "👗", "priceUnit": "appointment", "appointmentOnly": true },
-    { "id": "jewellery", "label": "Jewellery", "bucket": "jewellery", "leadTimeDays": 120, "icon": "💍", "priceUnit": "appointment", "appointmentOnly": true },
-    { "id": "return_gifts", "label": "Return gifts / hampers", "bucket": "gifts", "leadTimeDays": 45, "icon": "🎁", "priceUnit": "per_piece" },
-    { "id": "prewedding_shoot", "label": "Pre-wedding shoot", "bucket": "photography", "leadTimeDays": 120, "icon": "🎞️", "priceUnit": "package" },
-    { "id": "fireworks", "label": "Fireworks and special effects", "bucket": "decor", "leadTimeDays": 45, "icon": "🎆", "priceUnit": "per_event" },
-    { "id": "security_valet", "label": "Security and valet", "bucket": "misc", "leadTimeDays": 30, "icon": "🛡️", "priceUnit": "per_event" },
-    { "id": "insurance", "label": "Wedding insurance", "bucket": "misc", "leadTimeDays": 30, "icon": "📄", "priceUnit": "package" },
-    { "id": "live_streaming", "label": "Live streaming", "bucket": "photography", "leadTimeDays": 30, "icon": "📡", "priceUnit": "per_event" }
+    {
+      "id": "venue",
+      "label": "Venue",
+      "bucket": "venue",
+      "leadTimeDays": 270,
+      "priceUnit": "per_event",
+      "required": true,
+      "singular": "Venue",
+      "plural": "venues"
+    },
+    {
+      "id": "caterer",
+      "label": "Caterer",
+      "bucket": "catering",
+      "leadTimeDays": 210,
+      "priceUnit": "per_plate",
+      "required": true,
+      "singular": "Caterer",
+      "plural": "caterers"
+    },
+    {
+      "id": "decorator",
+      "label": "Decorator",
+      "bucket": "decor",
+      "leadTimeDays": 180,
+      "priceUnit": "per_event",
+      "required": true,
+      "singular": "Decorator",
+      "plural": "decorators"
+    },
+    {
+      "id": "photographer",
+      "label": "Photographer / Videographer",
+      "bucket": "photography",
+      "leadTimeDays": 240,
+      "priceUnit": "package",
+      "required": true,
+      "singular": "Photographer",
+      "plural": "photographers"
+    },
+    {
+      "id": "officiant",
+      "label": "Pandit / Maulvi / Qazi",
+      "bucket": "rituals",
+      "leadTimeDays": 120,
+      "priceUnit": "per_event",
+      "required": true,
+      "singular": "Pandit, maulvi or qazi",
+      "plural": "pandits, maulvis and qazis"
+    },
+    {
+      "id": "makeup",
+      "label": "Makeup artist",
+      "bucket": "makeup",
+      "leadTimeDays": 150,
+      "priceUnit": "package",
+      "required": true,
+      "singular": "Makeup artist",
+      "plural": "makeup artists"
+    },
+    {
+      "id": "mehendi",
+      "label": "Mehendi artist",
+      "bucket": "makeup",
+      "leadTimeDays": 90,
+      "priceUnit": "per_event",
+      "singular": "Mehendi artist",
+      "plural": "mehendi artists"
+    },
+    {
+      "id": "band_baraat",
+      "label": "Band / Baraat / Dhol / Ghodi",
+      "bucket": "entertainment",
+      "leadTimeDays": 90,
+      "priceUnit": "per_event",
+      "singular": "Band, dhol or ghodi",
+      "plural": "bands and dhol groups"
+    },
+    {
+      "id": "dj_sound",
+      "label": "DJ / Sound / Lighting",
+      "bucket": "entertainment",
+      "leadTimeDays": 90,
+      "priceUnit": "per_event",
+      "singular": "DJ and sound",
+      "plural": "DJs and sound teams"
+    },
+    {
+      "id": "entertainment",
+      "label": "Entertainers / Choreographer",
+      "bucket": "entertainment",
+      "leadTimeDays": 90,
+      "priceUnit": "package",
+      "singular": "Entertainer or choreographer",
+      "plural": "entertainers"
+    },
+    {
+      "id": "planner",
+      "label": "Wedding planner / coordinator",
+      "bucket": "misc",
+      "leadTimeDays": 300,
+      "priceUnit": "package",
+      "singular": "Wedding planner",
+      "plural": "wedding planners"
+    },
+    {
+      "id": "guest_stay",
+      "label": "Guest stay (hotels)",
+      "bucket": "travel_stay",
+      "leadTimeDays": 150,
+      "priceUnit": "per_room_night",
+      "singular": "Hotel",
+      "plural": "hotels"
+    },
+    {
+      "id": "guest_travel",
+      "label": "Guest travel / ticketing",
+      "bucket": "travel_stay",
+      "leadTimeDays": 75,
+      "priceUnit": "package",
+      "singular": "Travel agent",
+      "plural": "travel agents"
+    },
+    {
+      "id": "local_transport",
+      "label": "Local transport",
+      "bucket": "travel_stay",
+      "leadTimeDays": 45,
+      "priceUnit": "per_day",
+      "singular": "Car and coach hire",
+      "plural": "car and coach hire firms"
+    },
+    {
+      "id": "invitations",
+      "label": "Invitation cards",
+      "bucket": "gifts",
+      "leadTimeDays": 75,
+      "priceUnit": "per_piece",
+      "singular": "Invitation cards",
+      "plural": "invitation printers"
+    },
+    {
+      "id": "attire",
+      "label": "Bridal / groom attire",
+      "bucket": "attire",
+      "leadTimeDays": 120,
+      "priceUnit": "appointment",
+      "appointmentOnly": true,
+      "singular": "Outfits",
+      "plural": "outfit designers"
+    },
+    {
+      "id": "jewellery",
+      "label": "Jewellery",
+      "bucket": "jewellery",
+      "leadTimeDays": 120,
+      "priceUnit": "appointment",
+      "appointmentOnly": true,
+      "singular": "Jeweller",
+      "plural": "jewellers"
+    },
+    {
+      "id": "return_gifts",
+      "label": "Return gifts / hampers",
+      "bucket": "gifts",
+      "leadTimeDays": 45,
+      "priceUnit": "per_piece",
+      "singular": "Return gifts",
+      "plural": "return gift suppliers"
+    },
+    {
+      "id": "prewedding_shoot",
+      "label": "Pre-wedding shoot",
+      "bucket": "photography",
+      "leadTimeDays": 120,
+      "priceUnit": "package",
+      "singular": "Pre-wedding shoot",
+      "plural": "pre-wedding photographers"
+    },
+    {
+      "id": "fireworks",
+      "label": "Fireworks and special effects",
+      "bucket": "decor",
+      "leadTimeDays": 45,
+      "priceUnit": "per_event",
+      "singular": "Fireworks",
+      "plural": "fireworks suppliers"
+    },
+    {
+      "id": "security_valet",
+      "label": "Security and valet",
+      "bucket": "misc",
+      "leadTimeDays": 30,
+      "priceUnit": "per_event",
+      "singular": "Security and valet",
+      "plural": "security and valet teams"
+    },
+    {
+      "id": "insurance",
+      "label": "Wedding insurance",
+      "bucket": "misc",
+      "leadTimeDays": 30,
+      "priceUnit": "package",
+      "singular": "Wedding insurance",
+      "plural": "insurers"
+    },
+    {
+      "id": "live_streaming",
+      "label": "Live streaming",
+      "bucket": "photography",
+      "leadTimeDays": 30,
+      "priceUnit": "per_event",
+      "singular": "Live streaming",
+      "plural": "live streaming teams"
+    }
   ],
   "buckets": [
-    { "id": "venue", "label": "Venue", "defaultPct": 18 },
-    { "id": "catering", "label": "Catering", "defaultPct": 22 },
-    { "id": "decor", "label": "Decor", "defaultPct": 10 },
-    { "id": "photography", "label": "Photography", "defaultPct": 7 },
-    { "id": "attire", "label": "Attire", "defaultPct": 8 },
-    { "id": "jewellery", "label": "Jewellery", "defaultPct": 9 },
-    { "id": "makeup", "label": "Makeup and mehendi", "defaultPct": 3 },
-    { "id": "entertainment", "label": "Entertainment", "defaultPct": 4 },
-    { "id": "travel_stay", "label": "Travel and stay", "defaultPct": 5 },
-    { "id": "rituals", "label": "Rituals", "defaultPct": 1 },
-    { "id": "gifts", "label": "Gifts and invites", "defaultPct": 2 },
-    { "id": "misc", "label": "Misc", "defaultPct": 2 },
-    { "id": "contingency", "label": "Contingency", "defaultPct": 9 }
+    {
+      "id": "venue",
+      "label": "Venue",
+      "defaultPct": 18
+    },
+    {
+      "id": "catering",
+      "label": "Catering",
+      "defaultPct": 22
+    },
+    {
+      "id": "decor",
+      "label": "Decor",
+      "defaultPct": 10
+    },
+    {
+      "id": "photography",
+      "label": "Photography",
+      "defaultPct": 7
+    },
+    {
+      "id": "attire",
+      "label": "Attire",
+      "defaultPct": 8
+    },
+    {
+      "id": "jewellery",
+      "label": "Jewellery",
+      "defaultPct": 9
+    },
+    {
+      "id": "makeup",
+      "label": "Makeup and mehendi",
+      "defaultPct": 3
+    },
+    {
+      "id": "entertainment",
+      "label": "Entertainment",
+      "defaultPct": 4
+    },
+    {
+      "id": "travel_stay",
+      "label": "Travel and stay",
+      "defaultPct": 5
+    },
+    {
+      "id": "rituals",
+      "label": "Rituals",
+      "defaultPct": 1
+    },
+    {
+      "id": "gifts",
+      "label": "Gifts and invites",
+      "defaultPct": 2
+    },
+    {
+      "id": "misc",
+      "label": "Misc",
+      "defaultPct": 2
+    },
+    {
+      "id": "contingency",
+      "label": "Contingency",
+      "defaultPct": 9
+    }
   ],
   "marketplace": {
     "commissionPct": 8,
@@ -47,9 +291,29 @@
     "requireVerifiedForLeads": true,
     "defaultApprovalLimit": 100000,
     "defaultMilestones": [
-      { "label": "Booking advance", "pct": 30, "dueOffsetDays": 0 },
-      { "label": "Pre-event (50%)", "pct": 50, "dueOffsetDays": -30 },
-      { "label": "Balance after delivery", "pct": 20, "dueOffsetDays": 7 }
-    ]
+      {
+        "label": "Booking advance",
+        "pct": 30,
+        "dueOffsetDays": 0
+      },
+      {
+        "label": "Pre-event (50%)",
+        "pct": 50,
+        "dueOffsetDays": -30
+      },
+      {
+        "label": "Balance after delivery",
+        "pct": 20,
+        "dueOffsetDays": 7
+      }
+    ],
+    "gstOnFeesPct": 18,
+    "twoPersonThreshold": 200000,
+    "paymentsMode": "simulated",
+    "policy": {
+      "advance": "Booking advance is held until the vendor confirms the booking in writing, then released within 48 hours.",
+      "milestone": "Later milestones are held until you confirm delivery, or 72 hours pass without a dispute.",
+      "final": "The final milestone is released after the event, with a 7-day dispute window."
+    }
   }
 }

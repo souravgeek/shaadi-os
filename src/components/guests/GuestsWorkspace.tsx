@@ -314,7 +314,7 @@ function CallCampaign({ weddingId, couple, guests, events }: { weddingId: string
         </details>
         <div className="flex flex-wrap gap-2">
           <button className="btn-secondary" onClick={() => { setTested(true); alert("Demo mode: a test call has been 'placed' to the couple's phone with this script."); }}>
-            {tested ? "Test call done ✓" : "Test call to us first"}
+            {tested ? "Test call done" : "Test call to us first"}
           </button>
           <button
             className="btn-primary"

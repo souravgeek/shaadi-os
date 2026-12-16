@@ -5,6 +5,7 @@ import { ritualsFor, tipsFor, resolveEvents } from "@/domain/templates";
 import { audit, mutate } from "./store";
 import { inrShort } from "@/lib/format";
 import { addTask, createLead, getVendor, searchVendors, weddingState } from "./services";
+import type { Viewer } from "./access";
 
 /**
  * Smart assistant (brief §8, §11). Single orchestrator with tools over platform services.
@@ -120,6 +121,8 @@ function stateSummary(weddingId: string) {
 
 function runSearch(weddingId: string, input: Record<string, unknown>) {
   const s = weddingState(weddingId);
+  // Sample vendors exist only in demo weddings; never present them to a real couple as real.
+  if (!s.wedding.isDemo) return { category: categoryById(String(input.category))?.label, total: 0, vendors: [], note: "This is a real wedding. The platform has no partner vendors in this area yet; tell the user to use the Vendors page, which searches real businesses near their pincode, or to add a vendor they already know. Never invent vendors, prices or availability." };
   const category = String(input.category);
   const guests = Number(input.guests) || s.peakGuests || 200;
   const r = searchVendors({
@@ -211,8 +214,10 @@ function hasCredentials() {
   return !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_PROFILE || process.env.SHAADI_ASSISTANT === "llm");
 }
 
-export async function askAssistant(weddingId: string, history: ChatTurn[]): Promise<AssistantReply> {
+export async function askAssistant(weddingId: string, history: ChatTurn[], page?: string): Promise<AssistantReply> {
   if (!history.length || history[history.length - 1].role !== "user") throw new Error("Last turn must be from the user");
+  // Page context (Part A §10): the assistant knows which screen the question came from.
+  if (page) history = [...history.slice(0, -1), { role: "user", content: `[The user is on the ${page} screen]\n${history[history.length - 1].content}` }];
   if (process.env.SHAADI_ASSISTANT === "demo" || !hasCredentials()) return demoAssistant(weddingId, history[history.length - 1].content);
   try {
     return await llmAssistant(weddingId, history);
@@ -297,7 +302,8 @@ function parseBudget(text: string): number | undefined {
   return Math.round(unit.startsWith("c") ? n * 1e7 : unit === "k" ? n * 1e3 : n * 1e5);
 }
 
-export function demoAssistant(weddingId: string, message: string): AssistantReply {
+export function demoAssistant(weddingId: string, rawMessage: string): AssistantReply {
+  const message = rawMessage.replace(/^\[The user is on the [^\]]+ screen\]\n/, "");
   const q = message.toLowerCase();
   const actions: ProposedAction[] = [];
   const sources: string[] = [];
@@ -351,7 +357,7 @@ export function demoAssistant(weddingId: string, message: string): AssistantRepl
 }
 
 /** Execute a proposed action after explicit user confirmation. */
-export function confirmAction(weddingId: string, action: ProposedAction) {
+export function confirmAction(weddingId: string, action: ProposedAction, viewer?: Viewer) {
   if (action.tool === "create_lead") {
     const s = weddingState(weddingId);
     const v = getVendor(action.input.vendorId);
@@ -367,7 +373,7 @@ export function confirmAction(weddingId: string, action: ProposedAction) {
       notes: action.input.notes ? `${action.input.notes} (via assistant)` : "Shared via the Shaadi OS assistant",
       callbackWindow: action.input.callbackWindow,
       consent: true,
-    });
+    }, viewer);
   }
-  return addTask(weddingId, action.input);
+  return addTask(weddingId, action.input, viewer);
 }

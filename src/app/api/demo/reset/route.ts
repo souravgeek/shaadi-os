@@ -1,3 +1,4 @@
 import { handle } from "@/server/http";
-import { resetDB } from "@/server/store";
-export const POST = handle(() => (resetDB(), { ok: true }));
+import { mutate, refreshDemo } from "@/server/store";
+// Restores the shared sample weddings only. Real weddings are never touched.
+export const POST = handle(() => (mutate((db) => refreshDemo(db)), { ok: true }));

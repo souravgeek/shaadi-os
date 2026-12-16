@@ -44,7 +44,7 @@ export const DATE_SIGNALS = citiesJson.dateSignals as {
 
 export const categoryById = (id: string) => VENDOR_CATEGORIES.find((c) => c.id === id);
 export const cityById = (id?: string) => CITIES.find((c) => c.id === id);
-export const cityLabel = (id?: string) => cityById(id)?.label ?? id ?? "—";
+export const cityLabel = (id?: string) => cityById(id)?.label ?? (id ? id.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "—");
 
 export function defaultBudgetSplit(): Record<string, number> {
   return Object.fromEntries(BUDGET_BUCKETS.map((b) => [b.id, b.defaultPct]));

@@ -1,31 +1,51 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens (Part A §3, Part D §30.5). Warm paper, ink, one restrained maroon accent, event
+ * colours drawn from the ceremonies, muted status colours. Components use these names only.
+ */
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-deva: var(--font-noto-deva), var(--font-figtree), sans-serif;
 
-  /* Palette: sindoor maroon, marigold, ivory, henna green */
-  --color-ivory: #fbf7f1;
-  --color-paper: #ffffff;
-  --color-ink: #2a1a1f;
-  --color-muted: #75636a;
-  --color-line: #eadfd6;
-  --color-maroon-50: #fbf0f2;
-  --color-maroon-100: #f5d9df;
-  --color-maroon-500: #a4304f;
+  --color-ivory: #faf6ef; /* paper background */
+  --color-paper: #fffdf9; /* raised surfaces */
+  --color-ink: #1e1a17;
+  --color-muted: #6e655d;
+  --color-line: #e7dfd3;
+  --color-rule: #efe8dc;
+
+  --color-maroon-50: #f8eef0;
+  --color-maroon-100: #efd7dd;
+  --color-maroon-500: #9c3354;
   --color-maroon-600: #8a2241;
-  --color-maroon-700: #6f1a34;
-  --color-marigold-100: #fdf0d2;
-  --color-marigold-400: #f2b434;
-  --color-marigold-500: #e09a12;
-  --color-henna-100: #e3efe3;
-  --color-henna-600: #3f7a4a;
-  --color-risk-100: #fde3df;
-  --color-risk-600: #c0392b;
-  --color-warn-100: #fff1d6;
-  --color-warn-600: #b26a00;
-  --color-info-100: #e5eef9;
-  --color-info-600: #2c5d9b;
+  --color-maroon-700: #6d1a33;
+  --color-marigold-100: #f8ecd2;
+  --color-marigold-400: #d9a441;
+  --color-marigold-500: #b9862a;
+  --color-henna-100: #e6ece1;
+  --color-henna-600: #4b6b45;
+  --color-risk-100: #f5e3df;
+  --color-risk-600: #9b3b2e;
+  --color-warn-100: #f6ecd9;
+  --color-warn-600: #8f6421;
+  --color-info-100: #e4eaf0;
+  --color-info-600: #3f5c78;
+
+  /* event colours */
+  --color-ev-haldi: #d9a92b;
+  --color-ev-mehendi: #5d7f3b;
+  --color-ev-sangeet: #a63a7a;
+  --color-ev-nikah: #b8a27a;
+  --color-ev-walima: #2f7a78;
+  --color-ev-reception: #2b2d42;
+  --color-ev-vivah: #8a2241;
+  --color-ev-other: #7a6f66;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 18px;
 }
 
 html,
@@ -33,29 +53,53 @@ body {
   background: var(--color-ivory);
   color: var(--color-ink);
 }
+html[lang="hi"] body {
+  font-family: var(--font-deva);
+  font-size: 1.06em;
+}
+.tnum,
+table {
+  font-variant-numeric: tabular-nums;
+}
+:focus-visible {
+  outline: 2px solid var(--color-maroon-600);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
 
-/* Form controls */
 @utility input {
-  @apply w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm outline-none transition focus:border-maroon-500 focus:ring-2 focus:ring-maroon-100;
+  @apply min-h-10 w-full rounded-[6px] border border-line bg-paper px-3 py-2 text-sm outline-none transition focus:border-maroon-500 focus:ring-2 focus:ring-maroon-100;
 }
 @utility label {
-  @apply mb-1 block text-xs font-medium uppercase tracking-wide text-muted;
+  @apply mb-1 block text-[13px] font-medium text-muted;
 }
 @utility btn {
-  @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[6px] px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility btn-primary {
   @apply btn bg-maroon-600 text-white hover:bg-maroon-700;
 }
 @utility btn-secondary {
-  @apply btn border border-line bg-paper text-ink hover:border-maroon-500 hover:text-maroon-600;
+  @apply btn border border-line bg-paper text-ink hover:border-ink/40;
 }
 @utility btn-ghost {
-  @apply btn text-maroon-600 hover:bg-maroon-50;
+  @apply btn text-maroon-700 hover:bg-maroon-50;
 }
+/* Cards only for objects people pick up (vendors, venues, rooms). Lists use panels and rules. */
 @utility card {
-  @apply rounded-2xl border border-line bg-paper p-4 shadow-[0_1px_2px_rgba(42,26,31,0.04)] sm:p-5;
+  @apply rounded-[10px] border border-line bg-paper p-4 sm:p-5;
+}
+@utility panel {
+  @apply border-t border-rule pt-4;
 }
 @utility chip {
   @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium;
+}
+@utility eyebrow {
+  @apply text-xs font-medium tracking-wide text-muted;
 }

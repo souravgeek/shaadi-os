@@ -1,0 +1,1196 @@
+{
+ "_doc": "Menu planner library (Part A §5.2). costPerHead is a Delhi-baseline editorial estimate in rupees, scaled by the city's priceIndex. Diet tags: veg, jain, vegan, non_veg, halal.",
+ "courses": [
+  [
+   "welcome_drinks",
+   "Welcome drinks"
+  ],
+  [
+   "live_counters",
+   "Live counters"
+  ],
+  [
+   "starters",
+   "Starters"
+  ],
+  [
+   "mains",
+   "Mains"
+  ],
+  [
+   "dal",
+   "Dal"
+  ],
+  [
+   "breads",
+   "Breads"
+  ],
+  [
+   "rice",
+   "Rice and biryani"
+  ],
+  [
+   "desserts",
+   "Desserts"
+  ],
+  [
+   "beverages",
+   "Beverages"
+  ],
+  [
+   "paan_chaat",
+   "Paan and chaat"
+  ],
+  [
+   "late_night",
+   "Late night"
+  ]
+ ],
+ "costs": {
+  "gstPct": 18,
+  "crockeryPerPlate": 60,
+  "servicePct": 8,
+  "staffMealRate": 350,
+  "kidsPlateRatio": 0.5,
+  "defaultWastagePct": 7,
+  "defaultUnconfirmedPct": 60
+ },
+ "bar": {
+  "none": {
+   "label": "No bar",
+   "perHead": 0
+  },
+  "mocktails": {
+   "label": "Mocktail bar",
+   "perHead": 220
+  },
+  "bar": {
+   "label": "Bar package (IMFL, 4 hours, 2 bartenders)",
+   "perHead": 1100
+  }
+ },
+ "templates": {
+  "punjabi_dinner": {
+   "label": "Punjabi shaadi dinner",
+   "items": [
+    "thandai",
+    "aam_panna",
+    "chaat_counter",
+    "jain_chaat",
+    "paneer_tikka",
+    "hara_bhara",
+    "chicken_tikka",
+    "fish_amritsari",
+    "dal_makhani",
+    "jain_dal",
+    "paneer_lababdar",
+    "shahi_paneer_jain",
+    "chole",
+    "butter_chicken",
+    "naan_basket",
+    "missi_roti",
+    "jeera_rice",
+    "veg_biryani",
+    "gulab_jamun",
+    "moong_halwa",
+    "kulfi",
+    "masala_chai",
+    "soft_drinks",
+    "paan_counter"
+   ]
+  },
+  "rajasthani_dinner": {
+   "label": "Rajasthani dawat",
+   "items": [
+    "aam_panna",
+    "chaat_counter",
+    "dahi_kebab",
+    "jain_corn",
+    "ker_sangri",
+    "gatte",
+    "laal_maas",
+    "dal_makhani",
+    "jain_dal",
+    "missi_roti",
+    "naan_basket",
+    "jeera_rice",
+    "jalebi_rabri",
+    "moong_halwa",
+    "masala_chai",
+    "soft_drinks",
+    "paan_counter"
+   ]
+  },
+  "hyderabadi_dawat": {
+   "label": "Hyderabadi dawat",
+   "items": [
+    "rose_sharbat",
+    "kebab_counter",
+    "shami_kebab",
+    "hara_bhara",
+    "haleem",
+    "mirchi_salan",
+    "bagara_baingan",
+    "kacchi_biryani",
+    "veg_biryani",
+    "naan_basket",
+    "double_ka_meetha",
+    "qubani",
+    "fruit_bar",
+    "masala_chai",
+    "soft_drinks"
+   ]
+  },
+  "south_sadya": {
+   "label": "South Indian sadya",
+   "items": [
+    "masala_chaas",
+    "dosa_counter",
+    "avial",
+    "sambar",
+    "ghee_rice",
+    "jeera_rice",
+    "payasam",
+    "fruit_bar",
+    "masala_chai"
+   ]
+  },
+  "bengali_bhoj": {
+   "label": "Bengali bhoj",
+   "items": [
+    "aam_panna",
+    "shukto",
+    "kosha_mangsho",
+    "bhetki_paturi",
+    "luchi",
+    "jeera_rice",
+    "yellow_dal",
+    "mishti_doi",
+    "masala_chai"
+   ]
+  },
+  "gujarati_thali": {
+   "label": "Gujarati thali",
+   "items": [
+    "masala_chaas",
+    "jain_corn",
+    "undhiyu",
+    "yellow_dal",
+    "jain_dal",
+    "puri",
+    "jeera_rice",
+    "moong_halwa",
+    "fruit_bar",
+    "masala_chai"
+   ]
+  },
+  "high_tea": {
+   "label": "High tea",
+   "items": [
+    "masala_chai",
+    "chaat_counter",
+    "jain_chaat",
+    "hara_bhara",
+    "dahi_kebab",
+    "sandwich_station",
+    "gulab_jamun",
+    "soft_drinks"
+   ]
+  },
+  "brunch": {
+   "label": "Haldi and mehendi brunch",
+   "items": [
+    "aam_panna",
+    "jaljeera",
+    "chaat_counter",
+    "jain_chaat",
+    "chole",
+    "puri",
+    "kadhi",
+    "jeera_rice",
+    "jalebi_rabri",
+    "fruit_bar",
+    "masala_chai"
+   ]
+  },
+  "late_night": {
+   "label": "Late-night snacks",
+   "items": [
+    "maggi_station",
+    "kathi_rolls",
+    "sandwich_station",
+    "masala_chai"
+   ]
+  }
+ },
+ "items": [
+  {
+   "id": "aam_panna",
+   "name": "Aam panna",
+   "course": "welcome_drinks",
+   "diet": [
+    "veg",
+    "jain",
+    "vegan"
+   ],
+   "costPerHead": 35,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": []
+  },
+  {
+   "id": "jaljeera",
+   "name": "Jaljeera",
+   "course": "welcome_drinks",
+   "diet": [
+    "veg",
+    "vegan"
+   ],
+   "costPerHead": 30,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": []
+  },
+  {
+   "id": "rose_sharbat",
+   "name": "Rose sharbat",
+   "course": "welcome_drinks",
+   "diet": [
+    "veg",
+    "jain"
+   ],
+   "costPerHead": 35,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "id": "thandai",
+   "name": "Thandai",
+   "course": "welcome_drinks",
+   "diet": [
+    "veg",
+    "jain"
+   ],
+   "costPerHead": 60,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": [
+    "dairy",
+    "nuts"
+   ]
+  },
+  {
+   "id": "masala_chaas",
+   "name": "Masala chaas",
+   "course": "welcome_drinks",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 30,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "id": "chaat_counter",
+   "name": "Chaat counter (golgappe, aloo tikki, papdi)",
+   "course": "live_counters",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 140,
+   "cuisine": "Street food",
+   "spice": 2,
+   "allergens": [
+    "gluten",
+    "dairy"
+   ]
+  },
+  {
+   "id": "jain_chaat",
+   "name": "Jain chaat (no onion, garlic or potato)",
+   "course": "live_counters",
+   "diet": [
+    "veg",
+    "jain"
+   ],
+   "costPerHead": 150,
+   "cuisine": "Street food",
+   "spice": 1,
+   "allergens": [
+    "gluten",
+    "dairy"
+   ]
+  },
+  {
+   "id": "dosa_counter",
+   "name": "Live dosa counter",
+   "course": "live_counters",
+   "diet": [
+    "veg",
+    "vegan"
+   ],
+   "costPerHead": 120,
+   "cuisine": "South Indian",
+   "spice": 1,
+   "allergens": []
+  },
+  {
+   "id": "pasta_counter",
+   "name": "Live pasta counter",
+   "course": "live_counters",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 160,
+   "cuisine": "Continental",
+   "spice": 0,
+   "allergens": [
+    "gluten",
+    "dairy"
+   ]
+  },
+  {
+   "id": "kebab_counter",
+   "name": "Live kebab grill (seekh, malai tikka)",
+   "course": "live_counters",
+   "diet": [
+    "non_veg",
+    "halal"
+   ],
+   "costPerHead": 260,
+   "cuisine": "Mughlai",
+   "spice": 2,
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "id": "jalebi_rabri",
+   "name": "Live jalebi with rabri",
+   "course": "live_counters",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 90,
+   "cuisine": "Dessert",
+   "spice": 0,
+   "allergens": [
+    "gluten",
+    "dairy"
+   ]
+  },
+  {
+   "id": "paneer_tikka",
+   "name": "Paneer tikka",
+   "course": "starters",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 120,
+   "cuisine": "North Indian",
+   "spice": 2,
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "id": "hara_bhara",
+   "name": "Hara bhara kebab",
+   "course": "starters",
+   "diet": [
+    "veg",
+    "vegan"
+   ],
+   "costPerHead": 80,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": []
+  },
+  {
+   "id": "dahi_kebab",
+   "name": "Dahi ke kebab",
+   "course": "starters",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 95,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "id": "jain_corn",
+   "name": "Corn and spinach tikki (Jain)",
+   "course": "starters",
+   "diet": [
+    "veg",
+    "jain"
+   ],
+   "costPerHead": 85,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "id": "chicken_tikka",
+   "name": "Chicken tikka",
+   "course": "starters",
+   "diet": [
+    "non_veg",
+    "halal"
+   ],
+   "costPerHead": 170,
+   "cuisine": "North Indian",
+   "spice": 2,
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "id": "fish_amritsari",
+   "name": "Amritsari fish",
+   "course": "starters",
+   "diet": [
+    "non_veg"
+   ],
+   "costPerHead": 190,
+   "cuisine": "North Indian",
+   "spice": 2,
+   "allergens": [
+    "fish",
+    "gluten"
+   ]
+  },
+  {
+   "id": "mutton_seekh",
+   "name": "Mutton seekh kebab",
+   "course": "starters",
+   "diet": [
+    "non_veg",
+    "halal"
+   ],
+   "costPerHead": 210,
+   "cuisine": "Mughlai",
+   "spice": 2,
+   "allergens": []
+  },
+  {
+   "id": "shami_kebab",
+   "name": "Shami kebab",
+   "course": "starters",
+   "diet": [
+    "non_veg",
+    "halal"
+   ],
+   "costPerHead": 160,
+   "cuisine": "Hyderabadi",
+   "spice": 2,
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "id": "dal_makhani",
+   "name": "Dal makhani",
+   "course": "dal",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 70,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "id": "yellow_dal",
+   "name": "Dal tadka",
+   "course": "dal",
+   "diet": [
+    "veg",
+    "vegan"
+   ],
+   "costPerHead": 45,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": []
+  },
+  {
+   "id": "jain_dal",
+   "name": "Jain dal (no onion, garlic)",
+   "course": "dal",
+   "diet": [
+    "veg",
+    "jain",
+    "vegan"
+   ],
+   "costPerHead": 50,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": []
+  },
+  {
+   "id": "paneer_lababdar",
+   "name": "Paneer lababdar",
+   "course": "mains",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 130,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": [
+    "dairy",
+    "nuts"
+   ]
+  },
+  {
+   "id": "shahi_paneer_jain",
+   "name": "Shahi paneer (Jain)",
+   "course": "mains",
+   "diet": [
+    "veg",
+    "jain"
+   ],
+   "costPerHead": 135,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": [
+    "dairy",
+    "nuts"
+   ]
+  },
+  {
+   "id": "chole",
+   "name": "Pindi chole",
+   "course": "mains",
+   "diet": [
+    "veg",
+    "vegan"
+   ],
+   "costPerHead": 60,
+   "cuisine": "North Indian",
+   "spice": 2,
+   "allergens": []
+  },
+  {
+   "id": "mix_veg",
+   "name": "Subz miloni",
+   "course": "mains",
+   "diet": [
+    "veg",
+    "vegan"
+   ],
+   "costPerHead": 60,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": []
+  },
+  {
+   "id": "kadhi",
+   "name": "Punjabi kadhi pakoda",
+   "course": "mains",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 55,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "id": "ker_sangri",
+   "name": "Ker sangri",
+   "course": "mains",
+   "diet": [
+    "veg",
+    "jain",
+    "vegan"
+   ],
+   "costPerHead": 90,
+   "cuisine": "Rajasthani",
+   "spice": 2,
+   "allergens": []
+  },
+  {
+   "id": "gatte",
+   "name": "Gatte ki sabzi",
+   "course": "mains",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 70,
+   "cuisine": "Rajasthani",
+   "spice": 2,
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "id": "butter_chicken",
+   "name": "Butter chicken",
+   "course": "mains",
+   "diet": [
+    "non_veg",
+    "halal"
+   ],
+   "costPerHead": 190,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": [
+    "dairy",
+    "nuts"
+   ]
+  },
+  {
+   "id": "rogan_josh",
+   "name": "Mutton rogan josh",
+   "course": "mains",
+   "diet": [
+    "non_veg",
+    "halal"
+   ],
+   "costPerHead": 240,
+   "cuisine": "Kashmiri",
+   "spice": 3,
+   "allergens": []
+  },
+  {
+   "id": "laal_maas",
+   "name": "Laal maas",
+   "course": "mains",
+   "diet": [
+    "non_veg"
+   ],
+   "costPerHead": 250,
+   "cuisine": "Rajasthani",
+   "spice": 3,
+   "allergens": []
+  },
+  {
+   "id": "haleem",
+   "name": "Haleem",
+   "course": "mains",
+   "diet": [
+    "non_veg",
+    "halal"
+   ],
+   "costPerHead": 220,
+   "cuisine": "Hyderabadi",
+   "spice": 2,
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "id": "mirchi_salan",
+   "name": "Mirchi ka salan",
+   "course": "mains",
+   "diet": [
+    "veg",
+    "vegan"
+   ],
+   "costPerHead": 55,
+   "cuisine": "Hyderabadi",
+   "spice": 3,
+   "allergens": [
+    "nuts"
+   ]
+  },
+  {
+   "id": "bagara_baingan",
+   "name": "Bagara baingan",
+   "course": "mains",
+   "diet": [
+    "veg",
+    "vegan"
+   ],
+   "costPerHead": 60,
+   "cuisine": "Hyderabadi",
+   "spice": 2,
+   "allergens": [
+    "nuts"
+   ]
+  },
+  {
+   "id": "avial",
+   "name": "Avial",
+   "course": "mains",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 55,
+   "cuisine": "South Indian",
+   "spice": 1,
+   "allergens": []
+  },
+  {
+   "id": "sambar",
+   "name": "Sambar",
+   "course": "dal",
+   "diet": [
+    "veg",
+    "vegan"
+   ],
+   "costPerHead": 40,
+   "cuisine": "South Indian",
+   "spice": 2,
+   "allergens": []
+  },
+  {
+   "id": "shukto",
+   "name": "Shukto",
+   "course": "mains",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 60,
+   "cuisine": "Bengali",
+   "spice": 0,
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "id": "kosha_mangsho",
+   "name": "Kosha mangsho",
+   "course": "mains",
+   "diet": [
+    "non_veg"
+   ],
+   "costPerHead": 240,
+   "cuisine": "Bengali",
+   "spice": 3,
+   "allergens": []
+  },
+  {
+   "id": "bhetki_paturi",
+   "name": "Bhetki paturi",
+   "course": "mains",
+   "diet": [
+    "non_veg"
+   ],
+   "costPerHead": 230,
+   "cuisine": "Bengali",
+   "spice": 1,
+   "allergens": [
+    "fish"
+   ]
+  },
+  {
+   "id": "undhiyu",
+   "name": "Undhiyu",
+   "course": "mains",
+   "diet": [
+    "veg",
+    "vegan"
+   ],
+   "costPerHead": 80,
+   "cuisine": "Gujarati",
+   "spice": 1,
+   "allergens": []
+  },
+  {
+   "id": "naan_basket",
+   "name": "Bread basket (naan, kulcha, lachha paratha)",
+   "course": "breads",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 45,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": [
+    "gluten",
+    "dairy"
+   ]
+  },
+  {
+   "id": "missi_roti",
+   "name": "Missi roti",
+   "course": "breads",
+   "diet": [
+    "veg",
+    "jain"
+   ],
+   "costPerHead": 30,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "id": "tandoori_roti",
+   "name": "Tandoori roti",
+   "course": "breads",
+   "diet": [
+    "veg",
+    "vegan"
+   ],
+   "costPerHead": 20,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "id": "puri",
+   "name": "Puri",
+   "course": "breads",
+   "diet": [
+    "veg",
+    "vegan",
+    "jain"
+   ],
+   "costPerHead": 20,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "id": "luchi",
+   "name": "Luchi",
+   "course": "breads",
+   "diet": [
+    "veg",
+    "vegan"
+   ],
+   "costPerHead": 20,
+   "cuisine": "Bengali",
+   "spice": 0,
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "id": "jeera_rice",
+   "name": "Jeera rice",
+   "course": "rice",
+   "diet": [
+    "veg",
+    "vegan",
+    "jain"
+   ],
+   "costPerHead": 30,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": []
+  },
+  {
+   "id": "veg_biryani",
+   "name": "Subz dum biryani",
+   "course": "rice",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 90,
+   "cuisine": "Hyderabadi",
+   "spice": 2,
+   "allergens": [
+    "dairy",
+    "nuts"
+   ]
+  },
+  {
+   "id": "kacchi_biryani",
+   "name": "Kacchi gosht biryani",
+   "course": "rice",
+   "diet": [
+    "non_veg",
+    "halal"
+   ],
+   "costPerHead": 260,
+   "cuisine": "Hyderabadi",
+   "spice": 2,
+   "allergens": [
+    "dairy",
+    "nuts"
+   ]
+  },
+  {
+   "id": "chicken_biryani",
+   "name": "Chicken dum biryani",
+   "course": "rice",
+   "diet": [
+    "non_veg",
+    "halal"
+   ],
+   "costPerHead": 190,
+   "cuisine": "Hyderabadi",
+   "spice": 2,
+   "allergens": [
+    "dairy",
+    "nuts"
+   ]
+  },
+  {
+   "id": "ghee_rice",
+   "name": "Ghee rice",
+   "course": "rice",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 35,
+   "cuisine": "South Indian",
+   "spice": 0,
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "id": "gulab_jamun",
+   "name": "Gulab jamun",
+   "course": "desserts",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 35,
+   "cuisine": "Dessert",
+   "spice": 0,
+   "allergens": [
+    "dairy",
+    "gluten"
+   ]
+  },
+  {
+   "id": "moong_halwa",
+   "name": "Moong dal halwa",
+   "course": "desserts",
+   "diet": [
+    "veg",
+    "jain"
+   ],
+   "costPerHead": 70,
+   "cuisine": "Dessert",
+   "spice": 0,
+   "allergens": [
+    "dairy",
+    "nuts"
+   ]
+  },
+  {
+   "id": "kulfi",
+   "name": "Kulfi falooda",
+   "course": "desserts",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 70,
+   "cuisine": "Dessert",
+   "spice": 0,
+   "allergens": [
+    "dairy",
+    "nuts"
+   ]
+  },
+  {
+   "id": "double_ka_meetha",
+   "name": "Double ka meetha",
+   "course": "desserts",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 55,
+   "cuisine": "Hyderabadi",
+   "spice": 0,
+   "allergens": [
+    "dairy",
+    "gluten",
+    "nuts"
+   ]
+  },
+  {
+   "id": "qubani",
+   "name": "Qubani ka meetha",
+   "course": "desserts",
+   "diet": [
+    "veg",
+    "vegan"
+   ],
+   "costPerHead": 65,
+   "cuisine": "Hyderabadi",
+   "spice": 0,
+   "allergens": [
+    "nuts"
+   ]
+  },
+  {
+   "id": "payasam",
+   "name": "Paal payasam",
+   "course": "desserts",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 40,
+   "cuisine": "South Indian",
+   "spice": 0,
+   "allergens": [
+    "dairy",
+    "nuts"
+   ]
+  },
+  {
+   "id": "mishti_doi",
+   "name": "Mishti doi and rosogolla",
+   "course": "desserts",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 55,
+   "cuisine": "Bengali",
+   "spice": 0,
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "id": "fruit_bar",
+   "name": "Seasonal fruit bar",
+   "course": "desserts",
+   "diet": [
+    "veg",
+    "jain",
+    "vegan"
+   ],
+   "costPerHead": 60,
+   "cuisine": "Dessert",
+   "spice": 0,
+   "allergens": []
+  },
+  {
+   "id": "masala_chai",
+   "name": "Masala chai and coffee",
+   "course": "beverages",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 25,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": [
+    "dairy"
+   ]
+  },
+  {
+   "id": "soft_drinks",
+   "name": "Soft drinks and water",
+   "course": "beverages",
+   "diet": [
+    "veg",
+    "vegan",
+    "jain"
+   ],
+   "costPerHead": 40,
+   "cuisine": "North Indian",
+   "spice": 1,
+   "allergens": []
+  },
+  {
+   "id": "paan_counter",
+   "name": "Paan counter",
+   "course": "paan_chaat",
+   "diet": [
+    "veg",
+    "vegan"
+   ],
+   "costPerHead": 50,
+   "cuisine": "Street food",
+   "spice": 0,
+   "allergens": [
+    "nuts"
+   ]
+  },
+  {
+   "id": "maggi_station",
+   "name": "Late-night maggi and chai",
+   "course": "late_night",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 60,
+   "cuisine": "Street food",
+   "spice": 1,
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "id": "kathi_rolls",
+   "name": "Kathi rolls",
+   "course": "late_night",
+   "diet": [
+    "non_veg"
+   ],
+   "costPerHead": 90,
+   "cuisine": "Street food",
+   "spice": 2,
+   "allergens": [
+    "gluten"
+   ]
+  },
+  {
+   "id": "sandwich_station",
+   "name": "Bombay sandwich station",
+   "course": "late_night",
+   "diet": [
+    "veg"
+   ],
+   "costPerHead": 60,
+   "cuisine": "Street food",
+   "spice": 1,
+   "allergens": [
+    "gluten",
+    "dairy"
+   ]
+  }
+ ],
+ "defaultsByEvent": {
+  "hindu": {
+   "mehendi": "brunch",
+   "haldi": "brunch",
+   "sangeet": "punjabi_dinner",
+   "cocktail": "late_night",
+   "vivah": "punjabi_dinner",
+   "reception": "punjabi_dinner",
+   "roka": "high_tea"
+  },
+  "muslim": {
+   "mehendi": "hyderabadi_dawat",
+   "dholki": "high_tea",
+   "milad": "high_tea",
+   "nikah": "high_tea",
+   "walima": "hyderabadi_dawat",
+   "mangni": "hyderabadi_dawat",
+   "manjha": "brunch"
+  },
+  "generic": {}
+ },
+ "regionalDefaults": {
+  "bengali": "bengali_bhoj",
+  "tamil": "south_sadya",
+  "telugu": "south_sadya",
+  "gujarati": "gujarati_thali",
+  "marwari": "rajasthani_dinner",
+  "hyderabadi": "hyderabadi_dawat"
+ }
+}

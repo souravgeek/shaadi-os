@@ -1,26 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Inter } from "next/font/google";
+import { Figtree, Fraunces, Noto_Serif_Devanagari } from "next/font/google";
 import "./globals.css";
-import { DemoBar } from "@/components/DemoBar";
+import { FeedbackTab } from "@/components/FeedbackTab";
+import { BRAND } from "@/lib/brand";
 import { session } from "@/lib/session";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces" });
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
+const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", axes: ["opsz"] });
+const deva = Noto_Serif_Devanagari({ subsets: ["devanagari"], variable: "--font-noto-deva", weight: ["400", "600"] });
 
 export const metadata: Metadata = {
-  title: "Shaadi OS: plan your wedding in one place",
-  description: "Plan and run an Indian wedding: vendors, budget, guests, rituals and payments in one workspace.",
+  title: `${BRAND.name}: plan an Indian wedding with your whole family`,
+  description: BRAND.tagline,
   manifest: "/manifest.webmanifest",
 };
-export const viewport: Viewport = { themeColor: "#8a2241", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#faf6ef", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const { role, lang } = await session();
+  const { lang } = await session();
   return (
-    <html lang={lang} className={`${inter.variable} ${fraunces.variable}`}>
+    <html lang={lang} className={`${figtree.variable} ${fraunces.variable} ${deva.variable}`}>
       <body className="min-h-screen font-sans antialiased">
-        <DemoBar role={role} lang={lang} />
         {children}
+        <FeedbackTab />
       </body>
     </html>
   );

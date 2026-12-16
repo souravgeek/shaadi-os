@@ -1,19 +1,30 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { buildSeedDB } from "./seed/demo";
+import { buildSeedDB, DEMO_WEDDING_IDS } from "./seed/demo";
 import { newId, nowISO } from "./ids";
 import type {
+  AnalyticsEvent,
   AuditEntry,
   Booking,
+  CheckIn,
   ConsentRecord,
   Contact,
+  FeedbackItem,
   FinalizedVendorRecord,
   Guest,
+  HotelBlock,
   InviteOverride,
   Lead,
+  ListingRecord,
+  Menu,
+  Notice,
+  OutsidePayment,
   PaymentRequest,
   Quote,
+  RoomAllocation,
   RoutingRule,
   SuggestionState,
   Task,
@@ -23,8 +34,16 @@ import type {
 } from "@/domain/types";
 
 /**
- * Prototype persistence: one JSON file. The shape mirrors the Postgres tables in
- * docs/01-data-model.md, so this module is the only thing to replace (assumption A5).
+ * Persistence. The planning database is one JSON document whose shape mirrors the tables in
+ * docs/01-data-model.md. Where it lives depends on the environment:
+ *
+ *   DATABASE_URL set      → Postgres (for example Supabase), table shaadi_store
+ *   running on Netlify    → Netlify Blobs (site-wide store, survives deploys and cold starts)
+ *   otherwise             → .data/db.json on disk (local development)
+ *
+ * Writes are optimistic: a write only succeeds if nobody else wrote since we read; otherwise the
+ * request is replayed on fresh data. This replaces the per-instance temp file that lost new
+ * weddings on Netlify (Part D §28.2, cause 1).
  */
 export interface Campaign {
   id: string;
@@ -34,10 +53,14 @@ export interface Campaign {
   channel: "ai_call" | "whatsapp" | "sms";
   createdAt: string;
   results: Record<string, number>;
+  simulated?: boolean;
 }
 
 export interface DB {
   version: number;
+  seededAt?: string;
+  /** Signs RSVP links. Set once, never sent to the browser (SHAADI_SECRET overrides it). */
+  secret?: string;
   weddings: Wedding[];
   events: WeddingEvent[];
   contacts: Contact[];
@@ -48,6 +71,7 @@ export interface DB {
   bookings: Booking[];
   decisions: FinalizedVendorRecord[];
   paymentRequests: PaymentRequest[];
+  outsidePayments: OutsidePayment[];
   guests: Guest[];
   invites: (InviteOverride & { weddingId: string })[];
   tasks: Task[];
@@ -55,20 +79,18 @@ export interface DB {
   campaigns: Campaign[];
   consents: ConsentRecord[];
   audit: AuditEntry[];
+  menus: Menu[];
+  hotels: HotelBlock[];
+  allocations: RoomAllocation[];
+  checkins: CheckIn[];
+  notices: Notice[];
+  listings: ListingRecord[];
+  feedback: FeedbackItem[];
+  analytics: AnalyticsEvent[];
 }
 
-const DB_VERSION = 1;
-/**
- * Where the JSON store lives. Serverless hosts (Netlify, Vercel, AWS Lambda) have a read-only
- * project folder, so there we use the OS temp folder. That data is per function instance and
- * is wiped on cold start: fine for a demo, not for real users (replace with Postgres, see A5).
- */
-const SERVERLESS = !!(process.env.NETLIFY || process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.LAMBDA_TASK_ROOT);
-const DATA_DIR = process.env.SHAADI_DATA_DIR || (SERVERLESS ? path.join(os.tmpdir(), "shaadi-os") : path.join(process.cwd(), ".data"));
-const DB_FILE = path.join(DATA_DIR, "db.json");
-
-/** Last-resort in-memory copy, used only if no folder is writable at all. */
-let memoryDB: DB | null = null;
+const DB_VERSION = 2;
+const KEY = "db";
 
 export { newId, nowISO };
 
@@ -85,6 +107,7 @@ export function emptyDB(): DB {
     bookings: [],
     decisions: [],
     paymentRequests: [],
+    outsidePayments: [],
     guests: [],
     invites: [],
     tasks: [],
@@ -92,49 +115,300 @@ export function emptyDB(): DB {
     campaigns: [],
     consents: [],
     audit: [],
+    menus: [],
+    hotels: [],
+    allocations: [],
+    checkins: [],
+    notices: [],
+    listings: [],
+    feedback: [],
+    analytics: [],
   };
 }
 
+/** Older documents (v1) are upgraded by re-seeding the demo data; real weddings are kept. */
+function normalise(raw: Partial<DB>): DB {
+  const db = { ...emptyDB(), ...raw } as DB;
+  if (!db.secret) db.secret = crypto.createHash("sha256").update(`${raw.weddings?.find((w) => !w.isDemo)?.createdAt ?? ""}|${raw.vendors?.[0]?.phone ?? ""}|shaadi`).digest("hex");
+  if ((raw.version ?? 1) < DB_VERSION) {
+    refreshDemo(db);
+    db.version = DB_VERSION;
+  }
+  return db;
+}
+
+// ---------------------------------------------------------------- backends
+interface Loaded { db: DB; version: string | null }
+interface Backend {
+  name: string;
+  load(): Promise<Loaded | null>;
+  /** Returns the new version, or null when someone else wrote first (conflict). */
+  save(db: DB, prev: string | null): Promise<string | null>;
+  loadSync?(): Loaded | null;
+  saveSync?(db: DB, prev: string | null): string | null;
+}
+
+function fileBackend(dir: string): Backend {
+  const file = path.join(dir, "db.json");
+  let memory: { db: DB; v: number } | null = null; // only if the folder is not writable
+  const read = (): Loaded | null => {
+    if (memory) return { db: structuredClone(memory.db), version: String(memory.v) };
+    if (!fs.existsSync(file)) return null;
+    const raw = JSON.parse(fs.readFileSync(file, "utf8"));
+    // v1 files were the bare DB; v2 wraps it with a write counter
+    return raw && typeof raw === "object" && "doc" in raw ? { db: normalise(raw.doc), version: String(raw.v) } : { db: normalise(raw), version: "0" };
+  };
+  const write = (db: DB, prev: string | null): string | null => {
+    const cur = memory ? String(memory.v) : fs.existsSync(file) ? String(JSON.parse(fs.readFileSync(file, "utf8")).v ?? "0") : null;
+    if (cur !== prev) return null;
+    const v = (Number(prev) || 0) + 1;
+    if (memory) {
+      memory = { db: structuredClone(db), v };
+      return String(v);
+    }
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify({ v, doc: db }));
+      fs.renameSync(tmp, file);
+    } catch (e) {
+      const code = (e as NodeJS.ErrnoException).code;
+      if (!["EROFS", "EACCES", "EPERM", "ENOENT"].includes(code ?? "")) throw e;
+      console.warn(`Store: ${dir} is not writable (${code}); keeping data in memory for this instance only`);
+      memory = { db: structuredClone(db), v };
+    }
+    return String(v);
+  };
+  return { name: `file:${dir}`, load: async () => read(), save: async (db, prev) => write(db, prev), loadSync: read, saveSync: write };
+}
+
+function memoryBackend(): Backend {
+  let doc: { db: DB; v: number } | null = null;
+  const read = () => (doc ? { db: structuredClone(doc.db), version: String(doc.v) } : null);
+  const write = (db: DB, prev: string | null) => {
+    if ((doc ? String(doc.v) : null) !== prev) return null;
+    doc = { db: structuredClone(db), v: (doc?.v ?? 0) + 1 };
+    return String(doc.v);
+  };
+  return { name: "memory", load: async () => read(), save: async (db, prev) => write(db, prev), loadSync: read, saveSync: write };
+}
+
+function netlifyBackend(fallback: () => Backend): Backend {
+  const store = async () => {
+    const { getStore } = await import("@netlify/blobs");
+    return getStore({ name: "shaadi-os", consistency: "strong" });
+  };
+  // If the Blobs context is missing (for example a local `next start` with NETLIFY set), use the
+  // file store instead of failing every request.
+  let degraded: Backend | null = null;
+  const missing = (e: unknown) => (e as Error)?.name === "MissingBlobsEnvironmentError";
+  return {
+    name: "netlify-blobs",
+    async load() {
+      if (degraded) return degraded.load();
+      try {
+        const got = await (await store()).getWithMetadata(KEY, { type: "json" });
+        return got ? { db: normalise(got.data), version: got.etag ?? null } : null;
+      } catch (e) {
+        if (!missing(e)) throw e;
+        console.warn("Store: Netlify Blobs is not available here; falling back to a local file");
+        degraded = fallback();
+        return degraded.load();
+      }
+    },
+    async save(db, prev) {
+      if (degraded) return degraded.save(db, prev);
+      const s = await store();
+      const res = prev === null ? await s.setJSON(KEY, db, { onlyIfNew: true }) : await s.setJSON(KEY, db, { onlyIfMatch: prev });
+      return res.modified ? (res.etag ?? String(Date.now())) : null;
+    },
+  };
+}
+
+function postgresBackend(url: string): Backend {
+  let pool: import("pg").Pool | null = null;
+  const conn = async () => {
+    if (pool) return pool;
+    const pg = await import("pg");
+    const Pool = pg.Pool ?? pg.default.Pool;
+    pool = new Pool({ connectionString: url, max: 3, ssl: /localhost|127\.0\.0\.1/.test(url) ? undefined : { rejectUnauthorized: false } });
+    await pool.query("create table if not exists shaadi_store (key text primary key, doc jsonb not null, version bigint not null, updated_at timestamptz not null default now())");
+    return pool;
+  };
+  return {
+    name: "postgres",
+    async load() {
+      const r = await (await conn()).query("select doc, version from shaadi_store where key = $1", [KEY]);
+      return r.rows[0] ? { db: normalise(r.rows[0].doc), version: String(r.rows[0].version) } : null;
+    },
+    async save(doc, prev) {
+      const p = await conn();
+      const r =
+        prev === null
+          ? await p.query("insert into shaadi_store (key, doc, version) values ($1, $2, 1) on conflict (key) do nothing returning version", [KEY, JSON.stringify(doc)])
+          : await p.query("update shaadi_store set doc = $2, version = version + 1, updated_at = now() where key = $1 and version = $3 returning version", [KEY, JSON.stringify(doc), prev]);
+      return r.rows[0] ? String(r.rows[0].version) : null;
+    },
+  };
+}
+
+const ON_NETLIFY = !!(process.env.NETLIFY || process.env.NETLIFY_BLOBS_CONTEXT || (globalThis as { netlifyBlobsContext?: unknown }).netlifyBlobsContext || (process.env.SITE_ID && process.env.DEPLOY_ID));
+const ON_SERVERLESS = !!(ON_NETLIFY || process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+
+let backendCache: Backend | null = null;
+function backend(): Backend {
+  if (backendCache) return backendCache;
+  const forced = process.env.SHAADI_STORE;
+  const url = process.env.DATABASE_URL;
+  if (forced === "memory" || (!forced && process.env.VITEST)) backendCache = memoryBackend();
+  else if (forced === "postgres" || (!forced && url)) backendCache = postgresBackend(url!);
+  else if (forced === "netlify" || (!forced && ON_NETLIFY)) backendCache = netlifyBackend(localFile);
+  else backendCache = localFile();
+  return backendCache;
+}
+function localFile(): Backend {
+  return fileBackend(process.env.SHAADI_DATA_DIR || (ON_SERVERLESS ? path.join(os.tmpdir(), "shaadi-os") : path.join(process.cwd(), ".data")));
+}
+
+
+export function storeInfo() {
+  const b = backend();
+  return { backend: b.name, persistent: b.name === "postgres" || b.name === "netlify-blobs" || (b.name.startsWith("file:") && !ON_SERVERLESS) };
+}
+
+// ---------------------------------------------------------------- request lifecycle
+interface Ctx { db: DB; version: string | null; dirty: boolean }
+const als = new AsyncLocalStorage<Ctx>();
+/** Latest copy this instance has seen. Pages read it; nothing writes to it directly. */
+let snapshot: Loaded | null = null;
+
+const DEMO_MAX_AGE_DAYS = 7;
+
+async function loadOrSeed(): Promise<Loaded> {
+  const b = backend();
+  for (let i = 0; i < 3; i++) {
+    const got = await b.load();
+    if (got) return got;
+    const seeded = buildSeedDB(emptyDB());
+    const v = await b.save(seeded, null);
+    if (v !== null) return { db: seeded, version: v };
+  }
+  throw new Error("Could not initialise the store");
+}
+
+/** Load the latest data for a page render. Refreshes the shared demo weddings once a week. */
+export async function loadDB(): Promise<DB> {
+  let got = await loadOrSeed();
+  const age = got.db.seededAt ? (Date.now() - new Date(got.db.seededAt).getTime()) / 86_400_000 : Infinity;
+  if (age > DEMO_MAX_AGE_DAYS) {
+    await transaction(() => mutate((db) => refreshDemo(db)));
+    got = await loadOrSeed();
+  }
+  snapshot = got;
+  return got.db;
+}
+
+/**
+ * Run fn with a private copy of the database; if it changed anything, write it back. On a
+ * write conflict the whole function runs again on fresh data, so fn must be repeatable.
+ */
+export async function transaction<T>(fn: () => T | Promise<T>): Promise<T> {
+  const b = backend();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const got = await loadOrSeed();
+    const ctx: Ctx = { db: got.db, version: got.version, dirty: false };
+    const out = await als.run(ctx, fn);
+    if (!ctx.dirty) {
+      snapshot = got;
+      return out;
+    }
+    const v = await b.save(ctx.db, ctx.version);
+    if (v !== null) {
+      snapshot = { db: ctx.db, version: v };
+      return out;
+    }
+    await new Promise((r) => setTimeout(r, 40 * (attempt + 1) + Math.random() * 60));
+  }
+  throw new Error("The planner is busy saving other changes. Please try again.");
+}
+
 export function readDB(): DB {
-  if (memoryDB) return structuredClone(memoryDB);
-  if (!fs.existsSync(DB_FILE)) writeDB(buildSeedDB(emptyDB()));
-  if (memoryDB) return structuredClone(memoryDB);
-  const db = JSON.parse(fs.readFileSync(DB_FILE, "utf8")) as DB;
-  return { ...emptyDB(), ...db };
+  const c = als.getStore();
+  if (c) return c.db;
+  const b = backend();
+  if (b.loadSync) {
+    // local and test backends read synchronously, so callers outside a request still work
+    let got = b.loadSync();
+    if (!got) {
+      b.saveSync!(buildSeedDB(emptyDB()), null);
+      got = b.loadSync()!;
+    }
+    snapshot = got;
+    return got.db;
+  }
+  if (snapshot) return snapshot.db;
+  throw new Error("Store not loaded: call loadDB() before rendering");
 }
 
-export function writeDB(db: DB) {
-  if (memoryDB) {
-    memoryDB = structuredClone(db);
-    return;
-  }
-  try {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    const tmp = `${DB_FILE}.${process.pid}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(db));
-    fs.renameSync(tmp, DB_FILE);
-  } catch (e) {
-    const code = (e as NodeJS.ErrnoException).code;
-    if (!["EROFS", "EACCES", "EPERM", "ENOENT"].includes(code ?? "")) throw e;
-    console.warn(`Store: ${DATA_DIR} is not writable (${code}); keeping demo data in memory`);
-    memoryDB = structuredClone(db);
-  }
-}
-
-/** Read-modify-write helper. The mutator may return a value to the caller. */
+/** Change data. Inside a transaction the change is saved when the request finishes. */
 export function mutate<T>(fn: (db: DB) => T): T {
-  const db = readDB();
-  const result = fn(db);
-  writeDB(db);
-  return result;
+  const c = als.getStore();
+  if (c) {
+    const out = fn(c.db);
+    c.dirty = true;
+    return out;
+  }
+  const b = backend();
+  if (!b.saveSync) throw new Error("mutate() must run inside transaction() on this backend");
+  for (let i = 0; i < 5; i++) {
+    const got = b.loadSync!() ?? { db: buildSeedDB(emptyDB()), version: null };
+    const out = fn(got.db);
+    const v = b.saveSync(got.db, got.version);
+    if (v !== null) {
+      snapshot = { db: got.db, version: v };
+      return out;
+    }
+  }
+  throw new Error("Write conflict");
 }
 
+/** Wipe everything back to the seed (tests and local development only). */
 export function resetDB() {
-  memoryDB = null;
-  if (fs.existsSync(DB_FILE)) fs.unlinkSync(DB_FILE);
-  readDB();
+  mutate((db) => {
+    Object.assign(db, buildSeedDB(emptyDB()));
+  });
+}
+
+/**
+ * Restore the shared demo weddings and sample vendors to their seeded state. Real weddings
+ * and everything they created are untouched.
+ */
+export function refreshDemo(db: DB) {
+  const demo = new Set<string>(DEMO_WEDDING_IDS);
+  const fresh = buildSeedDB(emptyDB());
+  const scoped = [
+    "events", "contacts", "routing", "leads", "quotes", "bookings", "decisions", "paymentRequests", "outsidePayments",
+    "guests", "invites", "tasks", "suggestionStates", "campaigns", "consents", "menus", "hotels", "allocations", "checkins", "notices", "listings",
+  ] as const;
+  for (const k of scoped) {
+    const rows = ((db[k] ?? []) as { weddingId?: string }[]).filter((r) => !r.weddingId || !demo.has(r.weddingId));
+    (db as unknown as Record<string, unknown[]>)[k] = [...rows, ...(fresh[k] as unknown[])];
+  }
+  db.weddings = [...(db.weddings ?? []).filter((w) => !demo.has(w.id)), ...fresh.weddings];
+  db.vendors = fresh.vendors;
+  db.seededAt = fresh.seededAt;
+  db.audit = db.audit ?? [];
+  db.audit.push({ id: newId("au"), at: nowISO(), actor: "system", action: "demo_reset", entity: "demo", entityId: "all" });
 }
 
 export function audit(db: DB, entry: Omit<AuditEntry, "id" | "at">) {
   db.audit.push({ id: newId("au"), at: nowISO(), ...entry });
+  if (db.audit.length > 3000) db.audit.splice(0, db.audit.length - 3000);
+}
+
+/** Server-side analytics (Part B §18): our own event table. Never names, phones or free text. */
+export function track(db: DB, name: string, props: Record<string, string | number | boolean | undefined> = {}, weddingId?: string) {
+  const w = weddingId ? db.weddings.find((x) => x.id === weddingId) : undefined;
+  db.analytics.push({ id: newId("ae"), name, at: nowISO(), weddingId, demo: !!w?.isDemo, props });
+  if (db.analytics.length > 8000) db.analytics.splice(0, db.analytics.length - 8000);
 }

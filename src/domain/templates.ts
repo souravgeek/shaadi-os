@@ -19,6 +19,10 @@ function regionsFor(communityIds: string[]): string[] {
 export interface ResolvedEvent extends EventTemplate {
   sourceTemplates: string[];
   ritualDifference?: string;
+  startTime?: string;
+  endTime?: string;
+  blocks?: [string, string, number, string | null][];
+  alcoholFree?: boolean;
 }
 
 /**
@@ -26,6 +30,8 @@ export interface ResolvedEvent extends EventTemplate {
  * - Applies regional overrides (add / hide / rename) per selected community.
  * - For interfaith (2+ templates) merges by event key and flags events that only one tradition has.
  */
+const DEFAULT_TIMES: Record<string, [string, string]> = { day: ["11:00", "14:00"], evening: ["18:30", "22:00"], night: ["19:30", "23:30"] };
+
 export function resolveEvents(traditionIds: string[], communityIds: string[]): ResolvedEvent[] {
   const templates = templatesFor(traditionIds);
   const regions = regionsFor(communityIds);
@@ -47,7 +53,8 @@ export function resolveEvents(traditionIds: string[], communityIds: string[]): R
         existing.vendorCategories = [...new Set([...existing.vendorCategories, ...e.vendorCategories])];
         existing.guestsPct = Math.max(existing.guestsPct, e.guestsPct);
       } else {
-        merged.set(e.key, { ...e, sourceTemplates: [tpl.id] });
+        const [startTime, endTime] = tpl.times?.[e.key] ?? DEFAULT_TIMES[e.timeOfDay] ?? DEFAULT_TIMES.evening;
+        merged.set(e.key, { ...e, sourceTemplates: [tpl.id], startTime, endTime, blocks: tpl.blocks?.[e.key], alcoholFree: tpl.alcoholFree });
       }
     }
   }
@@ -78,10 +85,16 @@ export function buildEvents(opts: {
   peakGuests: number;
   newId: () => string;
 }): WeddingEvent[] {
+  const alcoholFreeWedding = templatesFor(opts.traditionIds).some((t) => t.alcoholFree);
   return resolveEvents(opts.traditionIds, opts.communityIds).map((t) => {
     const guests = Math.round((opts.peakGuests * t.guestsPct) / 100);
     const food = t.foodDefault === "halal" ? ["non_veg", "halal"] : ["veg"];
+    let n = 0;
     return {
+      startTime: t.startTime,
+      endTime: t.endTime,
+      alcohol: !alcoholFreeWedding && t.key === "cocktail",
+      blocks: (t.blocks ?? []).map(([title, start, durationMin, categoryId]) => ({ id: `${t.key}_${++n}`, title, start, durationMin, categoryId: categoryId ?? undefined })),
       id: opts.newId(),
       weddingId: opts.weddingId,
       templateKey: t.key,

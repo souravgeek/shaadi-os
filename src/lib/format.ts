@@ -1,18 +1,36 @@
-/** ₹ formatting in the Indian system: 4,50,000 → "₹4.5 L", 1,20,00,000 → "₹1.2 Cr". */
+/**
+ * One money rule (Part A §1.2): full Indian grouping (₹4,04,150) in tables and payments;
+ * abbreviated lakh and crore (₹45 L) only in summary tiles. Never "k".
+ */
 export function inrShort(n: number | undefined): string {
   if (n === undefined || Number.isNaN(n)) return "—";
   const sign = n < 0 ? "−" : "";
   const a = Math.abs(n);
   if (a >= 1e7) return `${sign}₹${trim(a / 1e7)} Cr`;
   if (a >= 1e5) return `${sign}₹${trim(a / 1e5)} L`;
-  if (a >= 1e3) return `${sign}₹${trim(a / 1e3)}k`;
-  return `${sign}₹${a}`;
+  return `${sign}₹${Math.round(a).toLocaleString("en-IN")}`;
 }
 const trim = (x: number) => (x >= 100 ? x.toFixed(0) : x.toFixed(x >= 10 ? 1 : 2)).replace(/\.?0+$/, "");
 
 export function inr(n: number | undefined): string {
   if (n === undefined || Number.isNaN(n)) return "—";
-  return `₹${Math.round(n).toLocaleString("en-IN")}`;
+  return `${n < 0 ? "−" : ""}₹${Math.abs(Math.round(n)).toLocaleString("en-IN")}`;
+}
+
+/** "1 caterer", "3 caterers": pass the singular and plural forms from config. */
+export function plural(n: number, singular: string, pluralForm?: string) {
+  return `${n.toLocaleString("en-IN")} ${n === 1 ? singular : (pluralForm ?? `${singular}s`)}`;
+}
+
+/** One city-name formatter: "gurgaon" → "Gurgaon", "jim_corbett" → "Jim Corbett". */
+export function titleCity(id?: string) {
+  if (!id) return "—";
+  return id.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+export function fmtDay(d?: string) {
+  if (!d) return "Date pending";
+  return new Date(`${d}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
 }
 
 export function fmtDate(d?: string, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" }) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import type { AssistantReply, ProposedAction } from "@/server/assistant";
 import { api } from "@/lib/api";
@@ -8,10 +8,22 @@ import { cx } from "@/lib/format";
 
 type Turn = { role: "user" | "assistant"; content: string; reply?: AssistantReply };
 
-const STARTERS = ["What should we do next?", "Find a caterer under 8 lakh", "What do we need for Saptapadi?", "Plan my Mehendi on a 2 lakh budget"];
+// Starter prompts per screen (Part A §10).
+const STARTERS: Record<string, string[]> = {
+  home: ["What should we do next?", "What's at risk this month?", "Plan my Mehendi on a 2 lakh budget"],
+  guests: ["Who hasn't responded and is flying in?", "How many Jain guests are coming to the Sangeet?", "Add a task to send RSVP links"],
+  menu: ["Suggest a Jain menu for the Haldi under ₹1,400 a plate", "Why is catering over budget?", "What do we need for a halal kitchen?"],
+  budget: ["What if we cut 50 guests from the Sangeet?", "Why is my catering over budget?", "Who still has to pay what?"],
+  vendors: ["Find a caterer under 8 lakh", "What should I ask a venue before booking?", "Compare my shortlisted caterers"],
+  events: ["What is Saptapadi?", "Is our Sangeet too late for an outdoor venue?", "Which events can we drop to save money?"],
+  checklist: ["What do we need for Saptapadi?", "What's overdue?", "Add a task to book the ghodi"],
+};
 
 export function AssistantPanel({ weddingId }: { weddingId: string }) {
   const router = useRouter();
+  const path = usePathname() ?? "";
+  const page = path.split("/")[3] ?? "home";
+  const starters = STARTERS[page] ?? STARTERS.home;
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState("");
@@ -26,7 +38,7 @@ export function AssistantPanel({ weddingId }: { weddingId: string }) {
     setInput("");
     setBusy(true);
     try {
-      const reply = await api<AssistantReply>(`/api/weddings/${weddingId}/assistant`, "POST", { history: next.map(({ role, content }) => ({ role, content })) });
+      const reply = await api<AssistantReply>(`/api/weddings/${weddingId}/assistant`, "POST", { history: next.map(({ role, content }) => ({ role, content })), page });
       setTurns([...next, { role: "assistant", content: reply.text, reply }]);
     } catch (e) {
       setTurns([...next, { role: "assistant", content: `Sorry, something went wrong: ${(e as Error).message}` }]);
@@ -40,7 +52,7 @@ export function AssistantPanel({ weddingId }: { weddingId: string }) {
     if (action.tool === "create_lead" && !window.confirm(`${action.label}?\n\nYour primary contact's name and phone number will be shared with this vendor for this enquiry only.`)) return;
     try {
       await api(`/api/weddings/${weddingId}/assistant/confirm`, "POST", { action });
-      setDone({ ...done, [key]: "Done ✓" });
+      setDone({ ...done, [key]: "Done" });
       router.refresh();
     } catch (e) {
       setDone({ ...done, [key]: (e as Error).message });
@@ -61,7 +73,7 @@ export function AssistantPanel({ weddingId }: { weddingId: string }) {
           <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3 text-sm">
             {!turns.length && (
               <div className="flex flex-wrap gap-1.5">
-                {STARTERS.map((s) => (
+                {starters.map((s) => (
                   <button key={s} onClick={() => send(s)} className="chip border border-line px-2.5 py-1 text-muted hover:border-maroon-500">
                     {s}
                   </button>

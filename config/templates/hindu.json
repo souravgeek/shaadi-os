@@ -4,91 +4,696 @@
   "officiantLabel": "Pandit",
   "mainEventKey": "vivah",
   "events": [
-    { "key": "roka", "name": "Roka / Engagement", "defaultOn": true, "dayOffset": -90, "guestsPct": 40, "venueType": "banquet", "timeOfDay": "evening", "vendorCategories": ["venue", "caterer", "decorator", "photographer"] },
-    { "key": "tilak", "name": "Tilak", "defaultOn": false, "dayOffset": -5, "guestsPct": 25, "venueType": "home", "timeOfDay": "day", "vendorCategories": ["officiant", "caterer"] },
-    { "key": "ganesh_pooja", "name": "Ganesh Pooja / Mata ki Chowki", "defaultOn": true, "dayOffset": -3, "guestsPct": 25, "venueType": "home", "timeOfDay": "day", "vendorCategories": ["officiant", "caterer"] },
-    { "key": "mehendi", "name": "Mehendi", "defaultOn": true, "dayOffset": -2, "guestsPct": 50, "venueType": "farmhouse", "timeOfDay": "day", "vendorCategories": ["venue", "caterer", "decorator", "mehendi", "photographer", "dj_sound"] },
-    { "key": "haldi", "name": "Haldi", "defaultOn": true, "dayOffset": -1, "guestsPct": 35, "venueType": "home", "timeOfDay": "day", "vendorCategories": ["decorator", "photographer", "caterer"] },
-    { "key": "sangeet", "name": "Sangeet", "defaultOn": true, "dayOffset": -1, "guestsPct": 70, "venueType": "banquet", "timeOfDay": "night", "vendorCategories": ["venue", "caterer", "decorator", "dj_sound", "entertainment", "photographer", "makeup"] },
-    { "key": "cocktail", "name": "Cocktail party", "defaultOn": false, "dayOffset": -1, "guestsPct": 40, "venueType": "hotel", "timeOfDay": "night", "vendorCategories": ["venue", "caterer", "dj_sound"] },
-    { "key": "vivah", "name": "Baraat + Vivah (Shaadi)", "defaultOn": true, "dayOffset": 0, "guestsPct": 100, "venueType": "banquet", "timeOfDay": "night", "vendorCategories": ["venue", "caterer", "decorator", "photographer", "officiant", "makeup", "band_baraat", "attire", "jewellery", "invitations", "guest_stay", "local_transport", "security_valet"] },
-    { "key": "pheras", "name": "Pheras", "defaultOn": true, "dayOffset": 0, "guestsPct": 60, "venueType": "banquet", "timeOfDay": "night", "vendorCategories": ["officiant", "decorator"] },
-    { "key": "vidaai", "name": "Vidaai", "defaultOn": true, "dayOffset": 1, "guestsPct": 40, "venueType": "banquet", "timeOfDay": "day", "vendorCategories": ["photographer"] },
-    { "key": "reception", "name": "Reception", "defaultOn": true, "dayOffset": 2, "guestsPct": 90, "venueType": "hotel", "timeOfDay": "night", "vendorCategories": ["venue", "caterer", "decorator", "photographer", "dj_sound", "return_gifts"] },
-    { "key": "griha_pravesh", "name": "Griha Pravesh", "defaultOn": false, "dayOffset": 1, "guestsPct": 15, "venueType": "home", "timeOfDay": "day", "vendorCategories": ["officiant"] },
-    { "key": "pag_phera", "name": "Pag Phera", "defaultOn": false, "dayOffset": 3, "guestsPct": 10, "venueType": "home", "timeOfDay": "day", "vendorCategories": [] }
+    {
+      "key": "roka",
+      "name": "Roka / Engagement",
+      "defaultOn": true,
+      "dayOffset": -90,
+      "guestsPct": 40,
+      "venueType": "banquet",
+      "timeOfDay": "evening",
+      "vendorCategories": [
+        "venue",
+        "caterer",
+        "decorator",
+        "photographer"
+      ]
+    },
+    {
+      "key": "tilak",
+      "name": "Tilak",
+      "defaultOn": false,
+      "dayOffset": -5,
+      "guestsPct": 25,
+      "venueType": "home",
+      "timeOfDay": "day",
+      "vendorCategories": [
+        "officiant",
+        "caterer"
+      ]
+    },
+    {
+      "key": "ganesh_pooja",
+      "name": "Ganesh Pooja / Mata ki Chowki",
+      "defaultOn": true,
+      "dayOffset": -3,
+      "guestsPct": 25,
+      "venueType": "home",
+      "timeOfDay": "day",
+      "vendorCategories": [
+        "officiant",
+        "caterer"
+      ]
+    },
+    {
+      "key": "mehendi",
+      "name": "Mehendi",
+      "defaultOn": true,
+      "dayOffset": -2,
+      "guestsPct": 50,
+      "venueType": "farmhouse",
+      "timeOfDay": "day",
+      "vendorCategories": [
+        "venue",
+        "caterer",
+        "decorator",
+        "mehendi",
+        "photographer",
+        "dj_sound"
+      ]
+    },
+    {
+      "key": "haldi",
+      "name": "Haldi",
+      "defaultOn": true,
+      "dayOffset": -1,
+      "guestsPct": 35,
+      "venueType": "home",
+      "timeOfDay": "day",
+      "vendorCategories": [
+        "decorator",
+        "photographer",
+        "caterer"
+      ]
+    },
+    {
+      "key": "sangeet",
+      "name": "Sangeet",
+      "defaultOn": true,
+      "dayOffset": -1,
+      "guestsPct": 70,
+      "venueType": "banquet",
+      "timeOfDay": "night",
+      "vendorCategories": [
+        "venue",
+        "caterer",
+        "decorator",
+        "dj_sound",
+        "entertainment",
+        "photographer",
+        "makeup"
+      ]
+    },
+    {
+      "key": "cocktail",
+      "name": "Cocktail party",
+      "defaultOn": false,
+      "dayOffset": -1,
+      "guestsPct": 40,
+      "venueType": "hotel",
+      "timeOfDay": "night",
+      "vendorCategories": [
+        "venue",
+        "caterer",
+        "dj_sound"
+      ]
+    },
+    {
+      "key": "vivah",
+      "name": "Baraat + Vivah (Shaadi)",
+      "defaultOn": true,
+      "dayOffset": 0,
+      "guestsPct": 100,
+      "venueType": "banquet",
+      "timeOfDay": "night",
+      "vendorCategories": [
+        "venue",
+        "caterer",
+        "decorator",
+        "photographer",
+        "officiant",
+        "makeup",
+        "band_baraat",
+        "attire",
+        "jewellery",
+        "invitations",
+        "guest_stay",
+        "local_transport",
+        "security_valet"
+      ]
+    },
+    {
+      "key": "pheras",
+      "name": "Pheras",
+      "defaultOn": true,
+      "dayOffset": 0,
+      "guestsPct": 60,
+      "venueType": "banquet",
+      "timeOfDay": "night",
+      "vendorCategories": [
+        "officiant",
+        "decorator"
+      ]
+    },
+    {
+      "key": "vidaai",
+      "name": "Vidaai",
+      "defaultOn": true,
+      "dayOffset": 1,
+      "guestsPct": 40,
+      "venueType": "banquet",
+      "timeOfDay": "day",
+      "vendorCategories": [
+        "photographer"
+      ]
+    },
+    {
+      "key": "reception",
+      "name": "Reception",
+      "defaultOn": true,
+      "dayOffset": 2,
+      "guestsPct": 90,
+      "venueType": "hotel",
+      "timeOfDay": "night",
+      "vendorCategories": [
+        "venue",
+        "caterer",
+        "decorator",
+        "photographer",
+        "dj_sound",
+        "return_gifts"
+      ]
+    },
+    {
+      "key": "griha_pravesh",
+      "name": "Griha Pravesh",
+      "defaultOn": false,
+      "dayOffset": 1,
+      "guestsPct": 15,
+      "venueType": "home",
+      "timeOfDay": "day",
+      "vendorCategories": [
+        "officiant"
+      ]
+    },
+    {
+      "key": "pag_phera",
+      "name": "Pag Phera",
+      "defaultOn": false,
+      "dayOffset": 3,
+      "guestsPct": 10,
+      "venueType": "home",
+      "timeOfDay": "day",
+      "vendorCategories": []
+    }
   ],
   "regional": {
     "bengali": {
       "add": [
-        { "key": "aiburobhat", "name": "Aiburobhat", "defaultOn": true, "dayOffset": -2, "guestsPct": 30, "venueType": "home", "timeOfDay": "day", "vendorCategories": ["caterer"] },
-        { "key": "gaye_holud", "name": "Gaye Holud", "defaultOn": true, "dayOffset": 0, "guestsPct": 25, "venueType": "home", "timeOfDay": "day", "vendorCategories": ["photographer"] },
-        { "key": "bou_bhaat", "name": "Bou Bhaat", "defaultOn": true, "dayOffset": 2, "guestsPct": 80, "venueType": "banquet", "timeOfDay": "night", "vendorCategories": ["venue", "caterer", "decorator"] }
+        {
+          "key": "aiburobhat",
+          "name": "Aiburobhat",
+          "defaultOn": true,
+          "dayOffset": -2,
+          "guestsPct": 30,
+          "venueType": "home",
+          "timeOfDay": "day",
+          "vendorCategories": [
+            "caterer"
+          ]
+        },
+        {
+          "key": "gaye_holud",
+          "name": "Gaye Holud",
+          "defaultOn": true,
+          "dayOffset": 0,
+          "guestsPct": 25,
+          "venueType": "home",
+          "timeOfDay": "day",
+          "vendorCategories": [
+            "photographer"
+          ]
+        },
+        {
+          "key": "bou_bhaat",
+          "name": "Bou Bhaat",
+          "defaultOn": true,
+          "dayOffset": 2,
+          "guestsPct": 80,
+          "venueType": "banquet",
+          "timeOfDay": "night",
+          "vendorCategories": [
+            "venue",
+            "caterer",
+            "decorator"
+          ]
+        }
       ],
-      "hide": ["haldi", "pag_phera", "cocktail"]
+      "hide": [
+        "haldi",
+        "pag_phera",
+        "cocktail"
+      ]
     },
     "tamil": {
       "add": [
-        { "key": "nischayathartham", "name": "Nischayathartham", "defaultOn": true, "dayOffset": -60, "guestsPct": 40, "venueType": "home", "timeOfDay": "day", "vendorCategories": ["officiant", "caterer"] },
-        { "key": "oonjal", "name": "Oonjal", "defaultOn": true, "dayOffset": 0, "guestsPct": 60, "venueType": "banquet", "timeOfDay": "day", "vendorCategories": ["decorator"] }
+        {
+          "key": "nischayathartham",
+          "name": "Nischayathartham",
+          "defaultOn": true,
+          "dayOffset": -60,
+          "guestsPct": 40,
+          "venueType": "home",
+          "timeOfDay": "day",
+          "vendorCategories": [
+            "officiant",
+            "caterer"
+          ]
+        },
+        {
+          "key": "oonjal",
+          "name": "Oonjal",
+          "defaultOn": true,
+          "dayOffset": 0,
+          "guestsPct": 60,
+          "venueType": "banquet",
+          "timeOfDay": "day",
+          "vendorCategories": [
+            "decorator"
+          ]
+        }
       ],
-      "rename": { "vivah": "Muhurtham" },
-      "hide": ["sangeet", "cocktail", "pag_phera"]
+      "rename": {
+        "vivah": "Muhurtham"
+      },
+      "hide": [
+        "sangeet",
+        "cocktail",
+        "pag_phera"
+      ]
     },
     "telugu": {
       "add": [
-        { "key": "pellikuthuru", "name": "Pellikuthuru", "defaultOn": true, "dayOffset": -1, "guestsPct": 30, "venueType": "home", "timeOfDay": "day", "vendorCategories": ["photographer", "makeup"] },
-        { "key": "pellikoduku", "name": "Pellikoduku", "defaultOn": true, "dayOffset": -1, "guestsPct": 30, "venueType": "home", "timeOfDay": "day", "vendorCategories": ["photographer"] }
+        {
+          "key": "pellikuthuru",
+          "name": "Pellikuthuru",
+          "defaultOn": true,
+          "dayOffset": -1,
+          "guestsPct": 30,
+          "venueType": "home",
+          "timeOfDay": "day",
+          "vendorCategories": [
+            "photographer",
+            "makeup"
+          ]
+        },
+        {
+          "key": "pellikoduku",
+          "name": "Pellikoduku",
+          "defaultOn": true,
+          "dayOffset": -1,
+          "guestsPct": 30,
+          "venueType": "home",
+          "timeOfDay": "day",
+          "vendorCategories": [
+            "photographer"
+          ]
+        }
       ],
-      "hide": ["haldi", "pag_phera"]
+      "hide": [
+        "haldi",
+        "pag_phera"
+      ]
     },
     "marathi": {
       "add": [
-        { "key": "sakhar_puda", "name": "Sakhar Puda", "defaultOn": true, "dayOffset": -60, "guestsPct": 35, "venueType": "banquet", "timeOfDay": "evening", "vendorCategories": ["caterer"] },
-        { "key": "simant_pujan", "name": "Simant Pujan", "defaultOn": true, "dayOffset": -1, "guestsPct": 40, "venueType": "banquet", "timeOfDay": "evening", "vendorCategories": ["officiant"] }
+        {
+          "key": "sakhar_puda",
+          "name": "Sakhar Puda",
+          "defaultOn": true,
+          "dayOffset": -60,
+          "guestsPct": 35,
+          "venueType": "banquet",
+          "timeOfDay": "evening",
+          "vendorCategories": [
+            "caterer"
+          ]
+        },
+        {
+          "key": "simant_pujan",
+          "name": "Simant Pujan",
+          "defaultOn": true,
+          "dayOffset": -1,
+          "guestsPct": 40,
+          "venueType": "banquet",
+          "timeOfDay": "evening",
+          "vendorCategories": [
+            "officiant"
+          ]
+        }
       ],
-      "hide": ["pag_phera"]
+      "hide": [
+        "pag_phera"
+      ]
     },
     "gujarati": {
       "add": [
-        { "key": "garba", "name": "Garba", "defaultOn": true, "dayOffset": -1, "guestsPct": 70, "venueType": "farmhouse", "timeOfDay": "night", "vendorCategories": ["venue", "dj_sound", "caterer"] },
-        { "key": "mameru", "name": "Mameru", "defaultOn": true, "dayOffset": -2, "guestsPct": 20, "venueType": "home", "timeOfDay": "day", "vendorCategories": [] }
+        {
+          "key": "garba",
+          "name": "Garba",
+          "defaultOn": true,
+          "dayOffset": -1,
+          "guestsPct": 70,
+          "venueType": "farmhouse",
+          "timeOfDay": "night",
+          "vendorCategories": [
+            "venue",
+            "dj_sound",
+            "caterer"
+          ]
+        },
+        {
+          "key": "mameru",
+          "name": "Mameru",
+          "defaultOn": true,
+          "dayOffset": -2,
+          "guestsPct": 20,
+          "venueType": "home",
+          "timeOfDay": "day",
+          "vendorCategories": []
+        }
       ]
     },
     "marwari": {
       "add": [
-        { "key": "pithi", "name": "Pithi", "defaultOn": true, "dayOffset": -1, "guestsPct": 35, "venueType": "home", "timeOfDay": "day", "vendorCategories": ["decorator"] },
-        { "key": "nikasi", "name": "Nikasi", "defaultOn": true, "dayOffset": 0, "guestsPct": 50, "venueType": "home", "timeOfDay": "evening", "vendorCategories": ["band_baraat"] }
+        {
+          "key": "pithi",
+          "name": "Pithi",
+          "defaultOn": true,
+          "dayOffset": -1,
+          "guestsPct": 35,
+          "venueType": "home",
+          "timeOfDay": "day",
+          "vendorCategories": [
+            "decorator"
+          ]
+        },
+        {
+          "key": "nikasi",
+          "name": "Nikasi",
+          "defaultOn": true,
+          "dayOffset": 0,
+          "guestsPct": 50,
+          "venueType": "home",
+          "timeOfDay": "evening",
+          "vendorCategories": [
+            "band_baraat"
+          ]
+        }
       ],
-      "hide": ["haldi"]
+      "hide": [
+        "haldi"
+      ]
     },
     "punjabi": {
-      "rename": { "ganesh_pooja": "Mata ki Chowki" }
+      "rename": {
+        "ganesh_pooja": "Mata ki Chowki"
+      }
     }
   },
   "rituals": [
-    { "eventKey": "ganesh_pooja", "item": "Ganesh idol, kalash, roli, moli, akshat", "arrangedBy": "bride_family", "buyByOffsetDays": 7 },
-    { "eventKey": "haldi", "item": "Turmeric paste, mustard oil, yellow outfits", "arrangedBy": "both", "buyByOffsetDays": 5 },
-    { "eventKey": "vivah", "item": "Varmala (fresh flowers, order 2 days ahead)", "arrangedBy": "bride_family", "buyByOffsetDays": 2 },
-    { "eventKey": "pheras", "item": "Havan kund, samagri, ghee, mango wood", "arrangedBy": "pandit", "buyByOffsetDays": 3 },
-    { "eventKey": "pheras", "item": "Saptapadi: 7 betel nuts, rice, coconut", "arrangedBy": "bride_family", "buyByOffsetDays": 3 },
-    { "eventKey": "pheras", "item": "Kanyadaan: copper/silver vessel, Ganga jal", "arrangedBy": "bride_family", "buyByOffsetDays": 7 },
-    { "eventKey": "pheras", "item": "Mangalsutra and sindoor", "arrangedBy": "groom_family", "buyByOffsetDays": 30 },
-    { "eventKey": "vidaai", "item": "Rice and coins for the threshold ritual", "arrangedBy": "bride_family", "buyByOffsetDays": 2 },
-    { "eventKey": "griha_pravesh", "item": "Kalash with rice, alta plate", "arrangedBy": "groom_family", "buyByOffsetDays": 3 }
+    {
+      "eventKey": "ganesh_pooja",
+      "item": "Ganesh idol, kalash, roli, moli, akshat",
+      "arrangedBy": "bride_family",
+      "buyByOffsetDays": 7
+    },
+    {
+      "eventKey": "haldi",
+      "item": "Turmeric paste, mustard oil, yellow outfits",
+      "arrangedBy": "both",
+      "buyByOffsetDays": 5
+    },
+    {
+      "eventKey": "vivah",
+      "item": "Varmala (fresh flowers, order 2 days ahead)",
+      "arrangedBy": "bride_family",
+      "buyByOffsetDays": 2
+    },
+    {
+      "eventKey": "pheras",
+      "item": "Havan kund, samagri, ghee, mango wood",
+      "arrangedBy": "pandit",
+      "buyByOffsetDays": 3
+    },
+    {
+      "eventKey": "pheras",
+      "item": "Saptapadi: 7 betel nuts, rice, coconut",
+      "arrangedBy": "bride_family",
+      "buyByOffsetDays": 3
+    },
+    {
+      "eventKey": "pheras",
+      "item": "Kanyadaan: copper/silver vessel, Ganga jal",
+      "arrangedBy": "bride_family",
+      "buyByOffsetDays": 7
+    },
+    {
+      "eventKey": "pheras",
+      "item": "Mangalsutra and sindoor",
+      "arrangedBy": "groom_family",
+      "buyByOffsetDays": 30
+    },
+    {
+      "eventKey": "vidaai",
+      "item": "Rice and coins for the threshold ritual",
+      "arrangedBy": "bride_family",
+      "buyByOffsetDays": 2
+    },
+    {
+      "eventKey": "griha_pravesh",
+      "item": "Kalash with rice, alta plate",
+      "arrangedBy": "groom_family",
+      "buyByOffsetDays": 3
+    }
   ],
   "checklist": [
-    { "key": "book_pandit_muhurat", "title": "Fix muhurat with the pandit (pheras timing)", "category": "officiant", "offsetDays": 300 },
-    { "key": "kundli_match", "title": "Kundli matching (optional)", "category": "officiant", "offsetDays": 330 },
-    { "key": "samagri_list", "title": "Finalise samagri list with the pandit", "category": "officiant", "offsetDays": 21, "dependsOn": ["book_pandit_muhurat"] },
-    { "key": "baraat_permission", "title": "Police permission for baraat procession", "category": "security_valet", "offsetDays": 21 },
-    { "key": "ghodi_booking", "title": "Book ghodi / baraat band", "category": "band_baraat", "offsetDays": 90 },
-    { "key": "mangalsutra", "title": "Buy mangalsutra", "category": "jewellery", "offsetDays": 45 }
+    {
+      "key": "book_pandit_muhurat",
+      "title": "Fix muhurat with the pandit (pheras timing)",
+      "category": "officiant",
+      "offsetDays": 300
+    },
+    {
+      "key": "kundli_match",
+      "title": "Kundli matching (optional)",
+      "category": "officiant",
+      "offsetDays": 330
+    },
+    {
+      "key": "samagri_list",
+      "title": "Finalise samagri list with the pandit",
+      "category": "officiant",
+      "offsetDays": 21,
+      "dependsOn": [
+        "book_pandit_muhurat"
+      ]
+    },
+    {
+      "key": "baraat_permission",
+      "title": "Police permission for baraat procession",
+      "category": "security_valet",
+      "offsetDays": 21
+    },
+    {
+      "key": "ghodi_booking",
+      "title": "Book ghodi / baraat band",
+      "category": "band_baraat",
+      "offsetDays": 90
+    },
+    {
+      "key": "mangalsutra",
+      "title": "Buy mangalsutra",
+      "category": "jewellery",
+      "offsetDays": 45
+    }
   ],
   "tips": [
     "Pheras are usually timed to a muhurat; lock the pandit before the venue's night slot so the timing fits the venue curfew.",
     "Kanyadaan and Saptapadi need specific samagri; ask the pandit for a written list 3 weeks out.",
     "If the venue has a fire restriction for the havan, ask for a covered outdoor mandap with an extinguisher on standby.",
     "Pitru Paksha and Chaturmas are traditionally avoided; the date checker flags them, but your family's practice decides."
-  ]
+  ],
+  "times": {
+    "roka": [
+      "18:30",
+      "22:30"
+    ],
+    "tilak": [
+      "11:00",
+      "14:00"
+    ],
+    "ganesh_pooja": [
+      "10:00",
+      "13:00"
+    ],
+    "mehendi": [
+      "12:00",
+      "17:00"
+    ],
+    "haldi": [
+      "10:00",
+      "12:30"
+    ],
+    "sangeet": [
+      "19:30",
+      "23:30"
+    ],
+    "cocktail": [
+      "20:00",
+      "00:30"
+    ],
+    "vivah": [
+      "19:00",
+      "02:00"
+    ],
+    "pheras": [
+      "23:30",
+      "02:00"
+    ],
+    "vidaai": [
+      "06:00",
+      "07:30"
+    ],
+    "reception": [
+      "19:30",
+      "23:30"
+    ],
+    "griha_pravesh": [
+      "11:00",
+      "13:00"
+    ],
+    "pag_phera": [
+      "11:00",
+      "14:00"
+    ],
+    "garba": [
+      "20:00",
+      "00:00"
+    ],
+    "bou_bhaat": [
+      "19:30",
+      "23:00"
+    ]
+  },
+  "blocks": {
+    "vivah": [
+      [
+        "Baraat assembles and leaves",
+        "19:00",
+        45,
+        "band_baraat"
+      ],
+      [
+        "Milni",
+        "19:45",
+        20,
+        null
+      ],
+      [
+        "Jaimala",
+        "20:05",
+        25,
+        "photographer"
+      ],
+      [
+        "Dinner",
+        "20:30",
+        120,
+        "caterer"
+      ],
+      [
+        "Pheras",
+        "23:30",
+        120,
+        "officiant"
+      ],
+      [
+        "Vidaai",
+        "01:45",
+        30,
+        null
+      ]
+    ],
+    "sangeet": [
+      [
+        "Guests arrive",
+        "19:30",
+        30,
+        null
+      ],
+      [
+        "Family performances",
+        "20:00",
+        90,
+        "entertainment"
+      ],
+      [
+        "Dinner",
+        "21:30",
+        90,
+        "caterer"
+      ],
+      [
+        "Dance floor",
+        "22:00",
+        90,
+        "dj_sound"
+      ]
+    ],
+    "mehendi": [
+      [
+        "Bride's mehendi",
+        "12:00",
+        180,
+        "mehendi"
+      ],
+      [
+        "Lunch",
+        "13:30",
+        90,
+        "caterer"
+      ],
+      [
+        "Dhol and dancing",
+        "15:30",
+        60,
+        "dj_sound"
+      ]
+    ],
+    "haldi": [
+      [
+        "Haldi ceremony",
+        "10:00",
+        60,
+        null
+      ],
+      [
+        "Brunch",
+        "11:00",
+        90,
+        "caterer"
+      ]
+    ],
+    "reception": [
+      [
+        "Couple's entry",
+        "20:00",
+        15,
+        "decorator"
+      ],
+      [
+        "Stage greetings",
+        "20:15",
+        120,
+        "photographer"
+      ],
+      [
+        "Dinner",
+        "21:00",
+        150,
+        "caterer"
+      ]
+    ]
+  }
 }

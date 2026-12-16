@@ -54,7 +54,7 @@ describe("budget math", () => {
     expect(b.totals.committed).toBe(0);
   });
 
-  it("off-platform decisions add contract to committed and advance to paid", () => {
+  it("off-platform decisions add the contract to committed; what was paid comes from the outside-payments ledger", () => {
     const b = computeBudget({
       ...base,
       bookings: [],
@@ -63,11 +63,26 @@ describe("budget math", () => {
         decision({ categoryId: "decorator", decision: "looking", contractAmount: 999_999 }),
       ],
       paymentRequests: [],
+      outsidePayments: [{ id: "op1", weddingId: "w1", categoryId: "photographer", vendorName: "Studio", amount: 30_000, mode: "cash", paidOn: "2026-12-01", paidBySide: "groom", loggedBy: "x", createdAt: "2026-12-01T00:00:00Z" }],
     });
     const photo = b.lines.find((l) => l.bucket === "photography")!;
     expect(photo.committed).toBe(120_000);
-    expect(photo.paid).toBe(30_000);
+    expect(photo.paid).toBe(30_000); // counted once, from the ledger, not again from advancePaid
     expect(b.totals.committed).toBe(120_000);
+  });
+
+  it("test-mode payments are shown apart and never count as real money paid", () => {
+    const bk = booking({ id: "bk_t", categoryId: "venue", contractAmount: 500_000 });
+    const b = computeBudget({ ...base, bookings: [bk], decisions: [], paymentRequests: [paymentRequest({ bookingId: "bk_t", amount: 150_000, status: "released", simulated: true })] });
+    expect(b.totals.paid).toBe(0);
+    expect(b.totals.testPaid).toBe(150_000);
+    expect(b.totals.committed).toBe(500_000);
+  });
+
+  it("contingency used is the sum of over-plan amounts", () => {
+    const b = computeBudget({ ...base, bookings: [booking({ categoryId: "venue", contractAmount: base.totalBudget })], decisions: [], paymentRequests: [] });
+    expect(b.contingency.used).toBeGreaterThan(0);
+    expect(b.contingency.usedPct).toBeGreaterThanOrEqual(100);
   });
 
   it("near status at >= 90% of planned; over ceiling flag", () => {

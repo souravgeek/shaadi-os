@@ -7,6 +7,7 @@ import { PRICE_UNIT_LABEL } from "@/domain/vendors";
 import { api } from "@/lib/api";
 import { cx, inr, inrShort } from "@/lib/format";
 import { Chip, Stars } from "@/components/ui";
+import { titleCity } from "@/lib/format";
 
 type V = Vendor & { estimate: { min: number; max: number; note: string } };
 type Result = { vendors: V[]; cityFallback: boolean; total: number };
@@ -136,13 +137,17 @@ export function VendorDiscovery(props: {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <h3 className="font-medium">{v.name}</h3>
-                    {v.verified ? <Chip tone="good">✓ Verified</Chip> : <Chip>Verification pending</Chip>}
-                    {v.featured && <Chip tone="warn">Featured (paid)</Chip>}
+                    <Chip tone="info">Sample vendor</Chip>
+                    {v.verified ? <Chip tone="good">Verified partner (sample)</Chip> : <Chip>Not yet verified</Chip>}
+                    {v.featured && <Chip tone="warn">Sponsored</Chip>}
                   </div>
                   <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted">
                     <Stars rating={v.rating} count={v.reviewCount} />
                     <span>Replies in ~{v.responseHours}h</span>
                     <span className="capitalize">{v.styles.join(", ")}</span>
+                  </div>
+                  <div className="text-xs text-muted">
+                    Based in {titleCity(v.city)}{props.city && v.city !== props.city ? ` · serves ${titleCity(props.city)}; travel charges may apply` : ""}
                   </div>
                 </div>
                 <label className="flex items-center gap-1 text-xs text-muted">
@@ -170,7 +175,9 @@ export function VendorDiscovery(props: {
               {expanded === v.id && <Detail v={v} />}
               <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
                 {hasLead ? (
-                  <Chip tone="brand">Contact shared ✓</Chip>
+                  <Chip tone="brand">Contact shared</Chip>
+                ) : !v.verified ? (
+                  <span className="text-xs text-muted">Not yet verified. They can take requests once our team checks their GST and PAN.</span>
                 ) : category.appointmentOnly ? (
                   <button className="btn-primary px-3 py-1.5 text-xs" disabled={!v.verified} onClick={() => setLeadFor(v)}>
                     Book an appointment
@@ -249,7 +256,7 @@ function Detail({ v }: { v: V }) {
         ))}
       </ul>
       <p className="mt-2 text-xs text-muted">Already booked on: {next.join(", ") || "no upcoming dates"}{v.blockedDates.length > 6 && " …"}</p>
-      <p className="mt-1 text-xs text-muted">Serves: {v.serviceCities.join(", ")}</p>
+      <p className="mt-1 text-xs text-muted">Serves: {v.serviceCities.map(titleCity).join(", ")}</p>
     </div>
   );
 }
@@ -264,7 +271,7 @@ function CompareTable({ vendors, onClear, category, planned }: { vendors: V[]; o
     ["Style", (v) => v.styles.join(", ")],
   ];
   if (category === "venue") rows.push(["Capacity", (v) => `${v.capacityMin}–${v.capacityMax}`], ["Outside caterer", (v) => ((v.attrs as { outsideCaterer?: boolean }).outsideCaterer ? "Allowed" : "No")], ["Curfew", (v) => String((v.attrs as { curfew?: string }).curfew)]);
-  if (category === "caterer") rows.push(["Jain / Halal", (v) => `${(v.attrs as { jain?: boolean }).jain ? "Jain ✓" : "—"} / ${(v.attrs as { halal?: boolean }).halal ? "Halal ✓" : "—"}`]);
+  if (category === "caterer") rows.push(["Jain / Halal", (v) => `${(v.attrs as { jain?: boolean }).jain ? "Jain: yes" : "Jain: no"} / ${(v.attrs as { halal?: boolean }).halal ? "Halal: yes" : "Halal: no"}`]);
   return (
     <div className="card overflow-x-auto">
       <div className="mb-2 flex items-center justify-between">

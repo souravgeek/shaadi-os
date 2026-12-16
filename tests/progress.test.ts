@@ -24,12 +24,16 @@ describe("progress percentage", () => {
       [decision({ categoryId: "photographer" }), decision({ categoryId: "caterer", decision: "looking" })],
     );
     expect(p.finalized.sort()).toEqual(["photographer", "venue"]);
-    expect(p.pct).toBe(50);
+    // denominator = required categories only (venue, caterer, photographer); mehendi is optional
+    expect(p.applicable.sort()).toEqual(["caterer", "photographer", "venue"]);
+    expect(p.optional).toEqual(["mehendi"]);
+    expect(p.pct).toBe(67);
   });
 
   it("'not needed' removes a category from the denominator", () => {
     const p = computeProgress(events, [booking({ categoryId: "venue" })], [decision({ categoryId: "mehendi", decision: "not_needed" })]);
     expect(p.applicable).not.toContain("mehendi");
+    expect(p.optional).not.toContain("mehendi");
     expect(p.pct).toBe(33);
   });
 
@@ -42,7 +46,7 @@ describe("progress percentage", () => {
   });
 
   it("100% when all applicable are finalized; empty wedding is 0%", () => {
-    const all = ["venue", "caterer", "photographer", "mehendi"].map((c) => decision({ categoryId: c }));
+    const all = ["venue", "caterer", "photographer"].map((c) => decision({ categoryId: c }));
     expect(computeProgress(events, [], all).pct).toBe(100);
     expect(computeProgress([], [], []).pct).toBe(0);
   });
@@ -50,6 +54,9 @@ describe("progress percentage", () => {
   it("per-event progress", () => {
     const ev = event({ vendorCategories: ["venue", "caterer", "decorator", "photographer"] });
     expect(eventProgress(ev, new Set(["venue"]), new Set(["decorator"]))).toBe(33);
-    expect(eventProgress(event({ vendorCategories: [] }), new Set(), new Set())).toBe(100);
+    // events that need no vendors say "Nothing to book" (null), never 100%
+    expect(eventProgress(event({ vendorCategories: [] }), new Set(), new Set())).toBeNull();
+    expect(eventProgress(event({ vendorCategories: ["photographer"] }), new Set(), new Set())).toBe(0);
+    expect(eventProgress(event({ vendorCategories: ["mehendi", "return_gifts"] }), new Set(), new Set())).toBeNull();
   });
 });

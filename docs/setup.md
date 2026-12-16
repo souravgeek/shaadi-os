@@ -2,7 +2,7 @@
 
 ## Requirements
 * Node.js 20+ (developed on 22) and npm.
-* No database or other services: the prototype stores data in `.data/db.json`.
+* Locally nothing else: data is stored in `.data/db.json`. In production use Netlify Blobs (automatic on Netlify) or Postgres.
 
 ## Run
 ```bash
@@ -13,8 +13,9 @@ npm run typecheck
 npm run build && npm start   # production build
 ```
 
-The first request seeds about 200 synthetic vendors and two demo weddings. Reset at any time with
-**Reset demo** in the top bar, `POST /api/demo/reset`, or `npm run reset` (deletes `.data/`).
+The first request seeds about 200 synthetic sample vendors and two sample weddings. **Reset demo**
+in the Demo panel (or `POST /api/demo/reset`) restores the sample weddings only; real weddings are
+never touched. The samples also refresh themselves weekly. `npm run reset` deletes `.data/` locally.
 
 ## The AI assistant
 The assistant calls Claude (`claude-opus-5-5`) with tools over the platform's own services. It uses
@@ -32,21 +33,39 @@ responder (vendor search, ritual lookup, task proposals), so the demo still work
 ## Environment variables
 | Variable | Purpose |
 |---|---|
-| `ANTHROPIC_API_KEY` | Enables the Claude-backed assistant |
+| `DATABASE_URL` | Postgres connection string (for example Supabase). When set, all data goes to table `shaadi_store`, created automatically |
+| `ADMIN_KEY` | Enables the real admin console: sign in at `/admin` with this key to see real weddings and triage feedback |
+| `SHAADI_DEMO_ADMIN` | `off` hides the demo admin console (sample data only) that the Demo panel opens |
+| `SHAADI_SECRET` | Optional secret for signing RSVP links (otherwise a random one is stored with the data) |
+| `GOOGLE_PLACES_API_KEY` | Use Google Places (New) for vendor search instead of OpenStreetMap. Restrict the key and set a billing cap |
+| `OVERPASS_URL` | Your own OpenStreetMap Overpass endpoint (the public ones are often busy) |
+| `PLACES_DAILY_LIMIT` | Live searches per wedding per day (default 60) |
+| `PAYMENTS_MODE` | `simulated` (default). `live` needs a payment partner, which isn't integrated |
+| `SHAADI_STORE` | Force a backend: `postgres`, `netlify`, `file` or `memory` |
+| `ANTHROPIC_API_KEY` | Enables the Claude-backed assistant (30 messages a day per wedding) |
 | `SHAADI_ASSISTANT` | `llm` to force the model (for profile-based auth), `demo` to force the offline responder |
 
-## Going to production (swap points)
-| Prototype | Replace with |
-|---|---|
-| `src/server/store.ts` JSON file | Postgres (+PostGIS) repository; tables mirror `docs/01-data-model.md` |
-| Role-switcher cookie (`src/server/http.ts#currentRole`) | Phone OTP sessions + per-wedding RBAC |
-| `simulateCall` (`src/domain/callSim.ts`) | Voice agent: telephony → streaming STT → LLM dialog → TTS |
-| `pay` action in the payments service | Razorpay / Cashfree order + webhook driving `transitionPayment` |
-| `simulateVendors` | Real vendor activity (delete the demo routes) |
+## Storage
+`src/server/store.ts` picks the backend at start-up: Postgres if `DATABASE_URL` is set, Netlify
+Blobs when running on Netlify (no setup; the store is site-wide and survives deploys and cold
+starts), otherwise a local file. The whole plan is one JSON document; every write is conditional on
+the version that was read, and a request that loses the race is replayed on fresh data, so two
+people editing at once never overwrite each other. This comfortably serves a beta; split the
+document into tables (they mirror `docs/01-data-model.md`) before it grows past a few thousand
+weddings.
 
-## Deploying to Netlify / Vercel (demo only)
-Serverless hosts have a read-only project folder, so the store writes to the OS temp folder
-(or keeps data in memory if nothing is writable). That data is **per function instance and is
-wiped on cold start**: changes can disappear or differ between requests. That's fine for a
-click-through demo; real users need the Postgres store (assumption A5), for example on Supabase.
-Set `SHAADI_DATA_DIR` to override the folder.
+## Going to production (swap points)
+| Today | Replace with |
+|---|---|
+| Device owner keys and invite links (`src/server/access.ts`) | Phone OTP / Google sign-in, with the same role checks |
+| Single-document store | Postgres tables with Row Level Security |
+| `simulateCall` (`src/domain/callSim.ts`) | Voice agent behind a telephony provider, with consent per guest |
+| Test checkout (`paymentAction`, `PAYMENTS_MODE`) | A regulated payment partner's checkout and webhooks driving `transitionPayment` |
+| Recorded notices and invites | WhatsApp Cloud API templates, SMS (DLT) and email |
+| `simulateVendors` | Real vendor activity (remove the demo routes) |
+
+## Deploying to Netlify
+Nothing to configure: the Next.js runtime provides the Blobs context and the store uses it. Set
+`ADMIN_KEY` in Site settings → Environment variables to use the real admin console. To use Supabase
+instead, set `DATABASE_URL` to its connection string (Settings → Database → Connection string,
+"Session pooler" URI). The admin console shows which storage is in use.

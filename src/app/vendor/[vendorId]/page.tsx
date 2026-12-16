@@ -10,11 +10,14 @@ import { RequestPayment } from "@/components/vendor/RequestPayment";
 import { PaymentActions } from "@/components/budget/PaymentActions";
 import { Chip, SectionTitle, Stars } from "@/components/ui";
 import { fmtDate, inr, inrShort, relTime } from "@/lib/format";
+import { PublicHeader } from "@/components/shell/PublicHeader";
+import { loadDB } from "@/server/store";
 
 export const dynamic = "force-dynamic";
 
 export default async function VendorPortal({ params }: { params: Promise<{ vendorId: string }> }) {
   const { vendorId } = await params;
+  await loadDB();
   let d;
   try {
     d = vendorDashboard(vendorId);
@@ -22,7 +25,9 @@ export default async function VendorPortal({ params }: { params: Promise<{ vendo
     if (e instanceof NotFound) notFound();
     throw e;
   }
-  const { vendor, leads, bookings, payouts } = d;
+  const { vendor, bookings, payouts } = d;
+  // Sample vendors only ever see leads from the sample weddings (Part D §29.5 test 55).
+  const leads = d.leads.filter((l) => l.weddingId.startsWith("wed_demo"));
   const now = new Date().toISOString();
   const open = leads.filter((l) => l.status !== "booked" && l.status !== "lost");
   const responded = leads.filter((l) => l.history.some((h) => ["called", "quote_shared", "site_visit", "shortlisted", "booked"].includes(h.to)));
@@ -31,13 +36,16 @@ export default async function VendorPortal({ params }: { params: Promise<{ vendo
   const upcoming = vendor.blockedDates.filter((x) => x >= now.slice(0, 10)).sort().slice(0, 12);
 
   return (
+    <>
+    <PublicHeader />
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
+      <p className="rounded-[6px] border border-warn-600/30 bg-warn-100 px-3 py-2 text-sm text-warn-600">Sample vendor portal in test mode: no payout will happen. Amounts below are simulated and every statement is marked TEST.</p>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-sm text-muted">Vendor portal · {categoryById(vendor.categoryId)?.label}</p>
           <h1 className="font-serif text-3xl font-semibold">{vendor.name}</h1>
           <p className="text-sm text-muted">
-            {cityLabel(vendor.city)} · <Stars rating={vendor.rating} count={vendor.reviewCount} /> · {vendor.verified ? "✓ Verified" : "Verification pending"}
+            {cityLabel(vendor.city)} · <Stars rating={vendor.rating} count={vendor.reviewCount} /> · {vendor.verified ? "Verified (sample)" : "Verification pending"}
           </p>
         </div>
         <div className="grid grid-cols-4 gap-2 text-center">
@@ -93,13 +101,14 @@ export default async function VendorPortal({ params }: { params: Promise<{ vendo
                   <div className="mt-3 text-sm">
                     {l.quotes.map((q) => (
                       <div key={q.id} className="flex flex-wrap items-center gap-2 text-muted">
-                        Quote {inr(q.totals.total)} · {q.status} · valid till {fmtDate(q.validUntil)}
-                        <span className="text-xs">(after {MARKETPLACE.commissionPct}% commission and {MARKETPLACE.transactionFeePct}% fee you receive about {inr(Math.round(q.totals.total * (1 - (MARKETPLACE.commissionPct + MARKETPLACE.transactionFeePct) / 100)))})</span>
+                        Quote{q.version ? ` v${q.version}` : ""} {inr(q.totals.total)} · {q.status} · valid till {fmtDate(q.validUntil)}
+                        {q.counter && q.status === "sent" && <span className="w-full text-info-600">The couple countered: {inr(q.counter.amount)} all-in{q.counter.note ? ` ("${q.counter.note}")` : ""}. Send a revised quote below.</span>}
+                        <span className="text-xs">(after {MARKETPLACE.commissionPct}% commission, {MARKETPLACE.transactionFeePct}% fee and {MARKETPLACE.gstOnFeesPct}% GST on those fees you receive about {inr(Math.round(q.totals.total * (1 - ((MARKETPLACE.commissionPct + MARKETPLACE.transactionFeePct) * (1 + MARKETPLACE.gstOnFeesPct / 100)) / 100)))})</span>
                       </div>
                     ))}
                   </div>
                 )}
-                {["seen", "called", "site_visit", "shortlisted"].includes(l.status) && <QuoteBuilder leadId={l.id} initial={defaultQuoteLines(vendor, l.guestCount)} />}
+                {(["seen", "called", "site_visit", "shortlisted"].includes(l.status) || l.quotes.some((q) => q.counter && q.status === "sent")) && <QuoteBuilder leadId={l.id} initial={defaultQuoteLines(vendor, l.guestCount)} />}
               </li>
             );
           })}
@@ -153,7 +162,7 @@ export default async function VendorPortal({ params }: { params: Promise<{ vendo
                       <b>{inr(p.payout!.net)}</b>
                     </div>
                     <div className="text-xs text-muted">
-                      Gross {inr(p.payout!.gross)} − commission {inr(p.payout!.commission)} − fee {inr(p.payout!.fee)} · {fmtDate(p.payout!.releasedAt)}
+                      TEST · Gross {inr(p.payout!.gross)} − commission {inr(p.payout!.commission)} − fee {inr(p.payout!.fee)} − GST on fees {inr(p.payout!.gst ?? 0)} · {fmtDate(p.payout!.releasedAt)}
                     </div>
                   </li>
                 ))}
@@ -175,6 +184,7 @@ export default async function VendorPortal({ params }: { params: Promise<{ vendo
         </div>
       </section>
     </main>
+    </>
   );
 }
 

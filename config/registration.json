@@ -1,0 +1,36 @@
+{
+  "_doc": "Marriage registration steps (Part A §5.10). General guidance only; rules and fees vary by state. Always confirm with the local Sub-Registrar or Marriage Officer.",
+  "acts": {
+    "hindu": {
+      "title": "Hindu Marriage Act, 1955 (Hindus, Sikhs, Jains, Buddhists)",
+      "steps": [
+        "After the wedding, apply to the Sub-Registrar of the area where the wedding took place, or where either of you lives.",
+        "Fill in the application and get it signed by both of you.",
+        "Book an appointment (many states take applications online) and attend together with your witnesses.",
+        "Collect the marriage certificate, usually on the same day or within a few days."
+      ],
+      "documents": ["Application form signed by both", "Proof of age for both (birth certificate, passport or school certificate)", "Address proof for both", "Passport-size photos and one wedding photo", "Wedding invitation card", "Affidavits on age, marital status and nationality (format varies by state)", "Witnesses with ID and address proof (usually two or three)"]
+    },
+    "muslim": {
+      "title": "Muslim marriage (Nikah)",
+      "steps": [
+        "The qazi records the Nikah in the nikahnama at the ceremony, with the Mehr and two witnesses. Keep the original safe.",
+        "Several states require or allow civil registration of the Nikah; check your state's compulsory registration rules.",
+        "Apply to the local registrar (or the state's Wakf board or online portal, depending on the state) with the nikahnama.",
+        "Collect the registration certificate. Many families also register under the Special Marriage Act for travel and visas."
+      ],
+      "documents": ["Original nikahnama signed by the bride, groom, witnesses and qazi", "Mehr recorded in the nikahnama", "Proof of age and address for both", "Photos of the bride and groom", "ID of the witnesses"]
+    },
+    "special": {
+      "title": "Special Marriage Act, 1954 (interfaith, or any couple who prefers a civil marriage)",
+      "steps": [
+        "Give a notice of intended marriage to the Marriage Officer of the district where at least one of you has lived for the last 30 days.",
+        "The notice is displayed for 30 days so objections can be raised.",
+        "After 30 days, marry before the Marriage Officer with three witnesses and sign the declaration.",
+        "The certificate is entered in the Marriage Certificate Book and issued to you."
+      ],
+      "documents": ["Notice of intended marriage signed by both", "Proof of age and address for both", "Proof of 30 days' residence in the district", "Passport-size photos", "Three witnesses with ID and address proof"]
+    }
+  },
+  "afterWedding": ["Update the surname (if changing) on Aadhaar, PAN, passport and bank accounts", "Add your spouse as nominee on bank accounts, insurance and provident fund", "Update the marital status and address on your passport", "Keep certified copies of the marriage certificate for visas and joint loans"]
+}

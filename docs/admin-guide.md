@@ -1,36 +1,43 @@
 # Admin guide
 
-Open **Admin** in the top bar (`/admin`).
+The console is at `/admin`. There are two modes:
 
-## Vendor verification
-Unverified vendors appear in discovery as "Verification pending". Couples cannot share their
-contact with them (`requireVerifiedForLeads` in `config/vendor-categories.json`). Before you
-press **Verify**, check the vendor's GST certificate, PAN, bank account (penny drop) and portfolio.
-Every verification is written to the audit log.
+* **Demo admin** (opened from Viewing as → Admin in a sample wedding): sample weddings and sample
+  vendors only. It never shows real couples, feedback contact details or phone numbers. Turn it off
+  with `SHAADI_DEMO_ADMIN=off`.
+* **Admin** (set `ADMIN_KEY` in the hosting environment, then sign in on `/admin` with it): every
+  wedding, feedback triage, and support view of any workspace. Phone numbers stay masked. The
+  session lasts 12 hours. Opening a couple's workspace in support view is read-only and every view
+  is written to the audit log.
 
-## Disputes
-When a couple raises a dispute on a held payment, it appears under **Disputes**. The money stays
-held. **Release to vendor** pays out (minus commission and fee); **Refund couple** returns it.
-Only admins can resolve disputes (`ACTION_ROLES` in `src/domain/payments.ts`).
+## Tabs
+* **Overview**: new and active weddings, onboarding completion, activation (onboarded within 7 days
+  plus two of: 10 guests, a vendor contacted, a vendor finalized, a family member invited), leads,
+  RSVPs, simulated call campaigns, feedback; the funnel from onboarding to first RSVP; marketplace
+  numbers (test money); feature usage. All from our own event table, with no names or numbers.
+* **Users**: one row per wedding, with a click-to-open timeline in plain language.
+* **Feedback**: filter by type or status, set a status, publish good ideas to the public board at `/ideas`.
+* **Vendor verification**: tick each document, then approve, or reject with a reason the vendor will see.
+* **Disputes**: the payment's timeline, then Release to vendor or Refund the couple.
+* **Payments log**: with a Test filter. Everything is test money until a payment partner is live.
+* **Audit log**: readable sentences ("Rajesh Kapoor chose approve on a payment (Ananya & Rohan)").
+* **Listings**: public listings couples shortlisted and invite requests.
 
-## Metrics
-* **Lead → booked**: share of leads that converted.
-* **Late responses (24h)**: open leads that are still at Sent or Seen after their 24-hour deadline.
-* **Booked value (GMV)**: sum of confirmed booking contracts.
-* **Platform revenue**: commission + transaction fee on released payments.
-
-## Content changes (no deploy needed for data)
+## Content changes (data, no code)
 | Change | File |
 |---|---|
-| Add or rename a community / regional style | `config/taxonomy.json` |
-| Events, rituals, samagri, tips for a tradition | `config/templates/<tradition>.json` |
-| Checklist items common to every wedding | `config/checklist-common.json` |
-| Vendor categories, lead times, budget buckets and default split | `config/vendor-categories.json` |
-| Commission, fees, SLA hours, approval limit, milestone schedule | `config/vendor-categories.json` → `marketplace` |
-| Cities, price index, festival and avoid windows | `config/cities.json` |
+| Communities and regional styles | `config/taxonomy.json` |
+| Events, default times, run-of-show blocks, rituals, tips, alcohol rule | `config/templates/<tradition>.json` |
+| Common checklist | `config/checklist-common.json` |
+| Vendor categories (required or optional, singular and plural names), budget buckets | `config/vendor-categories.json` |
+| Commission, fees, GST on fees, approval limit, two-person threshold, payment policy text | `config/vendor-categories.json` → `marketplace` |
+| Menu items, templates, per-plate costs, bar packages | `config/menus.json` |
+| Cities, price index, festival windows (approximate) | `config/cities.json` |
+| Pincode areas and centroids | `config/pincodes.json` |
+| Marriage registration steps | `config/registration.json` |
 
-After editing a template, run `npm test`: the template tests check the Hindu/Muslim regional overrides and the interfaith merge.
+Run `npm test` after editing a template or the menu file.
 
-## Audit log
-Every create, update, lead move, payment transition and AI tool call is recorded with the actor,
-action and entity. The console shows the latest 25 entries; the full log is in `audit` in the store.
+## Sample data
+The sample weddings are shared by everyone. They reset themselves weekly, and **Reset demo** in the
+Demo panel resets them at once. Real weddings are never touched by a reset.

@@ -13,7 +13,10 @@ import { EventEditor, type EditableEvent } from "@/components/EventEditor";
 type Config = { traditions: TaxonomyTradition[]; vendorCategories: VendorCategory[]; budgetBuckets: BudgetBucket[]; cities: City[]; marketplace: { defaultApprovalLimit: number } };
 type Bundle = { wedding: Wedding; events: WeddingEvent[]; contacts: Contact[]; routing: (RoutingRule & { weddingId: string })[] };
 
-const STEPS = ["Tradition", "Where you live", "Wedding location", "Budget", "Events and guests", "Contacts", "Dates", "Style", "Review"];
+const STEPS = ["Tradition", "Where you live", "Wedding location", "Budget", "Events and guests", "Family", "Dates", "Style", "Review"];
+// Chapters (Part D §28.4): the nine steps grouped the way people think about them.
+const CHAPTER: Record<number, string> = { 1: "Who", 6: "Who", 2: "Where", 3: "Where", 7: "When", 4: "How much", 5: "What", 8: "What", 9: "Review" };
+const friendly = (m: string) => (/fetch|network|Failed/i.test(m) ? "We couldn't reach the server. Your answers are still here; press Continue to try again." : m);
 
 export function Wizard({ config, bundle, initialStep }: { config: Config; bundle?: Bundle; templateEvents?: ResolvedEvent[]; initialStep: number }) {
   const router = useRouter();
@@ -31,6 +34,29 @@ export function Wizard({ config, bundle, initialStep }: { config: Config; bundle
   }, [bundle]);
 
   const set = (patch: Partial<Wedding>) => setW((x) => ({ ...x, ...patch }));
+  const [ack, setAck] = useState({ bride: !!bundle?.wedding.interfaithAck?.bride, groom: !!bundle?.wedding.interfaithAck?.groom });
+  const [pinErr, setPinErr] = useState("");
+
+  // Draft autosave on this device, so a refresh never loses the step you're on (Part D §28.2 cause 7).
+  const draftKey = `shaadi-draft-${id ?? "new"}`;
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(draftKey);
+      if (raw) {
+        const d = JSON.parse(raw) as { w: Partial<Wedding>; at: number };
+        if (Date.now() - d.at < 7 * 86_400_000) setW((x) => ({ ...x, ...d.w, id: x.id }));
+      }
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        localStorage.setItem(draftKey, JSON.stringify({ w, at: Date.now() }));
+      } catch {}
+    }, 400);
+    return () => clearTimeout(t);
+  }, [w, draftKey]);
 
   async function save(next: number) {
     setSaving(true);
@@ -49,12 +75,15 @@ export function Wizard({ config, bundle, initialStep }: { config: Config; bundle
       } else if (step === 2) {
         await api(`/api/weddings/${id}`, "PATCH", { brideCity: w.brideCity, groomCity: w.groomCity, onboardingStep: next });
       } else if (step === 3) {
-        await api(`/api/weddings/${id}`, "PATCH", { weddingCity: w.weddingCity, isDestination: !!config.cities.find((c) => c.id === w.weddingCity)?.destination, onboardingStep: next });
+        if (next > step && w.pincode && !/^[1-9]\d{5}$/.test(w.pincode)) throw new Error("The pincode should be six digits, not starting with 0.");
+        await api(`/api/weddings/${id}`, "PATCH", { weddingCity: w.weddingCity, pincode: w.pincode || undefined, area: w.area, state: w.state, isDestination: !!config.cities.find((c) => c.id === w.weddingCity)?.destination, onboardingStep: next });
         setEvents((ev) => ev.map((e) => ({ ...e, city: e.city || w.weddingCity })));
       } else if (step === 4) {
         const total = Object.values(w.budgetSplit ?? {}).reduce((a, b) => a + b, 0);
         if (total !== 100) throw new Error(`Budget split adds up to ${total}%. Make it 100% to continue.`);
-        await api(`/api/weddings/${id}`, "PATCH", { totalBudget: w.totalBudget, flexibilityPct: w.flexibilityPct, budgetSplit: w.budgetSplit, fundedBy: w.fundedBy, approvalLimit: w.approvalLimit, onboardingStep: next });
+        const ps = w.payerSplit ?? { bride: 50, groom: 50, couple: 0 };
+        if (ps.bride + ps.groom + ps.couple !== 100) throw new Error(`Who pays adds up to ${ps.bride + ps.groom + ps.couple}%. Make it 100%.`);
+        await api(`/api/weddings/${id}`, "PATCH", { totalBudget: w.totalBudget, flexibilityPct: w.flexibilityPct, budgetSplit: w.budgetSplit, fundedBy: w.fundedBy, approvalLimit: w.approvalLimit, payerSplit: ps, onboardingStep: next });
       } else if (step === 5) {
         const saved = await api<WeddingEvent[]>(`/api/weddings/${id}/events`, "PUT", { events: events.map((e) => ({ ...e, id: e.id.startsWith("new_") ? undefined : e.id })) });
         setEvents(saved);
@@ -72,16 +101,53 @@ export function Wizard({ config, bundle, initialStep }: { config: Config; bundle
       } else if (step === 8) {
         await api(`/api/weddings/${id}`, "PATCH", { preferences: w.preferences, onboardingStep: next });
       } else if (step === 9) {
+        const interfaith = new Set(w.traditionIds ?? []).size > 1;
+        if (interfaith && !(ack.bride && ack.groom)) throw new Error("Both families need to tick that they've seen the differences between the two traditions.");
+        if (interfaith) await api(`/api/weddings/${id}`, "PATCH", { interfaithAck: ack });
         await api(`/api/weddings/${id}/finish-onboarding`, "POST");
-        router.push(`/w/${id}`);
+        try {
+          localStorage.removeItem(draftKey);
+        } catch {}
+        router.push(`/w/${id}?welcome=1`);
         router.refresh();
         return;
       }
       setStep(next);
       router.replace(`/onboarding/${id}?step=${next}`, { scroll: true });
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendly((e as Error).message));
     } finally {
+      setSaving(false);
+    }
+  }
+
+  /** "Fill with sample couple": runs the whole wizard through the API in a couple of seconds. */
+  async function fillSample(kind: "hindu" | "muslim") {
+    setSaving(true);
+    setError(null);
+    try {
+      const muslim = kind === "muslim";
+      const created = await api<Wedding>("/api/weddings", "POST", muslim ? { bride: "Sana", groom: "Imran", traditionIds: ["muslim"], communityIds: ["muslim.hyderabadi"] } : { bride: "Meher", groom: "Kabir", traditionIds: ["hindu"], communityIds: ["hindu.punjabi"] });
+      const wid = created.id;
+      await api(`/api/weddings/${wid}`, "PATCH", muslim
+        ? { brideCity: "hyderabad", groomCity: "bangalore", weddingCity: "hyderabad", pincode: "500034", area: "Banjara Hills", state: "Telangana", totalBudget: 3_000_000, payerSplit: { bride: 55, groom: 45, couple: 0 }, rebuildEvents: true, peakGuests: 250, onboardingStep: 7 }
+        : { brideCity: "delhi", groomCity: "mumbai", weddingCity: "jaipur", pincode: "302001", area: "Jaipur GPO, MI Road", state: "Rajasthan", isDestination: true, totalBudget: 4_500_000, payerSplit: { bride: 50, groom: 40, couple: 10 }, rebuildEvents: true, peakGuests: 260, onboardingStep: 7 });
+      await api(`/api/weddings/${wid}/contacts`, "PUT", {
+        contacts: muslim
+          ? [{ id: "tmp_1", name: "Sana Hashmi", side: "bride", relation: "bride", isOwner: true, phone: "+91 98000 00011" }, { id: "tmp_2", name: "Imran Sheikh", side: "groom", relation: "groom", isOwner: true, phone: "+91 98000 00012" }, { id: "tmp_3", name: "Faisal Hashmi", side: "bride", relation: "bride's brother", isPrimary: true, phone: "+91 98000 00013" }, { id: "tmp_4", name: "Tariq Sheikh", side: "groom", relation: "groom's uncle (Dubai)", role: "family", quota: 30, phone: "+971 50 000 0014" }]
+          : [{ id: "tmp_1", name: "Meher Bedi", side: "bride", relation: "bride", isOwner: true, phone: "+91 98000 00001" }, { id: "tmp_2", name: "Kabir Suri", side: "groom", relation: "groom", isOwner: true, phone: "+91 98000 00002" }, { id: "tmp_3", name: "Harpreet Bedi", side: "bride", relation: "bride's father", isPrimary: true, phone: "+91 98000 00003" }],
+        routing: [],
+      });
+      await api(`/api/weddings/${wid}`, "PATCH", { preferences: { vibe: muslim ? "traditional" : "royal" }, onboardingStep: muslim ? 9 : 7 });
+      if (muslim) {
+        router.push(`/onboarding/${wid}?step=9`);
+      } else {
+        await api(`/api/weddings/${wid}`, "PATCH", { mainDate: new Date(Date.now() + 150 * 86_400_000).toISOString().slice(0, 10), datesDecided: true, reanchor: true, onboardingStep: 9 });
+        router.push(`/onboarding/${wid}?step=9`);
+      }
+      router.refresh();
+    } catch (e) {
+      setError(friendly((e as Error).message));
       setSaving(false);
     }
   }
@@ -91,9 +157,9 @@ export function Wizard({ config, bundle, initialStep }: { config: Config; bundle
       <div className="mb-6">
         <div className="flex items-center justify-between text-xs text-muted">
           <span>
-            Step {step} of 9 · {STEPS[step - 1]}
+            <strong className="text-ink">{CHAPTER[step]}</strong> · step {step} of 9 · {STEPS[step - 1]}
           </span>
-          <span>Autosaves when you continue</span>
+          <span>{saving ? "Saving…" : "Saved on this device as you type; saved to your plan when you continue"}</span>
         </div>
         <div className="mt-2 flex gap-1" aria-hidden>
           {STEPS.map((s, i) => (
@@ -108,9 +174,17 @@ export function Wizard({ config, bundle, initialStep }: { config: Config; bundle
         </div>
       </div>
 
+      {step === 1 && !id && (
+        <div className="mb-6 flex flex-wrap items-center gap-2 rounded-[10px] border border-dashed border-line p-3 text-sm">
+          <span className="text-muted">Just looking?</span>
+          <button className="btn-secondary min-h-9" disabled={saving} onClick={() => fillSample("hindu")}>Fill with a sample Hindu couple</button>
+          <button className="btn-secondary min-h-9" disabled={saving} onClick={() => fillSample("muslim")}>Fill with a sample Muslim couple</button>
+          <span className="text-xs text-muted">Creates a private practice wedding on this device.</span>
+        </div>
+      )}
       {step === 1 && <StepTradition config={config} w={w} set={set} />}
       {step === 2 && <StepHome config={config} w={w} set={set} />}
-      {step === 3 && <StepLocation config={config} w={w} set={set} events={events} />}
+      {step === 3 && <StepLocation config={config} w={w} set={set} events={events} pinErr={pinErr} setPinErr={setPinErr} />}
       {step === 4 && <StepBudget config={config} w={w} set={set} />}
       {step === 5 && (
         <Step title="Your events, locations and guests" sub="Built from your tradition. Toggle events on or off, and change the city, guests or date for each one.">
@@ -120,9 +194,9 @@ export function Wizard({ config, bundle, initialStep }: { config: Config; bundle
       {step === 6 && <StepContacts contacts={contacts} setContacts={setContacts} routing={routing} setRouting={setRouting} categories={config.vendorCategories} />}
       {step === 7 && id && <StepDates w={w} set={set} weddingId={id} />}
       {step === 8 && <StepStyle w={w} set={set} />}
-      {step === 9 && <StepReview w={w} events={events} contacts={contacts} config={config} goTo={setStep} />}
+      {step === 9 && <StepReview w={w} events={events} contacts={contacts} config={config} goTo={setStep} ack={ack} setAck={setAck} />}
 
-      {error && <p className="mt-4 rounded-lg bg-risk-100 px-3 py-2 text-sm text-risk-600">{error}</p>}
+      {error && <p role="alert" className="mt-4 rounded-[6px] bg-risk-100 px-3 py-2 text-sm text-risk-600">{error}</p>}
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 py-3">
@@ -137,7 +211,7 @@ export function Wizard({ config, bundle, initialStep }: { config: Config; bundle
             </button>
           )}
           <button className="btn-primary ml-auto px-6" onClick={() => save(Math.min(step + 1, 9))} disabled={saving}>
-            {saving ? "Saving…" : step === 9 ? "Open my workspace" : "Continue"}
+            {saving ? "Saving…" : step === 9 ? "Create my plan" : "Continue"}
           </button>
         </div>
       </div>
@@ -258,14 +332,37 @@ function StepHome({ config, w, set }: StepProps) {
   );
 }
 
-function StepLocation({ config, w, set, events }: StepProps & { events: EditableEvent[] }) {
+function StepLocation({ config, w, set, events, pinErr, setPinErr }: StepProps & { events: EditableEvent[]; pinErr: string; setPinErr: (s: string) => void }) {
   const [suggest, setSuggest] = useState(false);
+  const [looking, setLooking] = useState(false);
+  const lookup = async (pin: string) => {
+    set({ pincode: pin, area: undefined, state: undefined });
+    setPinErr("");
+    if (pin.length < 6) return;
+    if (!/^[1-9]\d{5}$/.test(pin)) return setPinErr("Six digits, not starting with 0.");
+    setLooking(true);
+    try {
+      const r = await api<{ area?: string; district?: string; state?: string; city?: string }>(`/api/pincode/${pin}`);
+      set({ pincode: pin, area: r.area ?? r.district, state: r.state, ...(r.city && config.cities.some((c) => c.id === r.city) ? { weddingCity: r.city } : {}) });
+      if (!r.area && !r.district && !r.state) setPinErr("We couldn't find this pincode. Check it, or continue and fix it later.");
+    } catch (e) {
+      setPinErr((e as Error).message);
+    }
+    setLooking(false);
+  };
   const destinations = config.cities.filter((c) => c.destination);
   const peak = Math.max(0, ...events.filter((e) => e.enabled).map((e) => e.guestsBride + e.guestsGroom));
   const perHead = (w.totalBudget ?? 2_500_000) / Math.max(peak, 1);
   const ranked = [...destinations].sort((a, b) => Math.abs(a.priceIndex * 9000 - perHead) - Math.abs(b.priceIndex * 9000 - perHead));
   return (
     <Step title="Where do you want to get married?" sub="Events default to this city. You can still move any single event, for example the reception, to another city.">
+      <label className="block">
+        <span className="label">Pincode of the main venue area</span>
+        <input inputMode="numeric" maxLength={6} className="input w-40" value={w.pincode ?? ""} onChange={(e) => lookup(e.target.value.replace(/\D/g, ""))} aria-invalid={!!pinErr} aria-describedby="pin-help" />
+        <span id="pin-help" className={cx("mt-1 block text-xs", pinErr ? "text-risk-600" : "text-muted")}>
+          {pinErr || (looking ? "Looking it up…" : w.area || w.state ? `${[w.area, w.state].filter(Boolean).join(", ")}. We use this to find venues and vendors within 10 km.` : "Example: 302001 for central Jaipur. We use it to find venues and vendors nearby.")}
+        </span>
+      </label>
       <CitySelect cities={config.cities} value={w.weddingCity} onChange={(v) => set({ weddingCity: v })} label="Wedding city" />
       <div>
         <span className="label">Or a destination wedding</span>
@@ -341,6 +438,11 @@ function StepBudget({ config, w, set }: StepProps) {
           ))}
         </div>
         <p className="mt-3 text-xs text-muted">Keep 8–10% as contingency for overtime, extra guests and last-minute changes.</p>
+        {w.weddingCity && (
+          <p className="mt-2 text-xs text-muted">
+            For a sense of scale: at about {inr(Math.round(9000 * (config.cities.find((c) => c.id === w.weddingCity)?.priceIndex ?? 1) / 100) * 100)} a guest all-in (an editorial estimate, not a quote), 300 guests in {config.cities.find((c) => c.id === w.weddingCity)?.label} would come to about {inrShort(300 * 9000 * (config.cities.find((c) => c.id === w.weddingCity)?.priceIndex ?? 1))}.
+          </p>
+        )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -353,6 +455,17 @@ function StepBudget({ config, w, set }: StepProps) {
               </Pill>
             ))}
           </div>
+        </div>
+        <div>
+          <span className="label">Who pays what share? (must add up to 100%)</span>
+          <div className="grid grid-cols-3 gap-2">
+            {(["bride", "groom", "couple"] as const).map((k) => (
+              <label key={k} className="text-xs text-muted">{k === "bride" ? "Bride's family" : k === "groom" ? "Groom's family" : "The couple"}
+                <input type="number" min={0} max={100} className="input mt-0.5" value={(w.payerSplit ?? { bride: 50, groom: 50, couple: 0 })[k]} onChange={(e) => set({ payerSplit: { ...(w.payerSplit ?? { bride: 50, groom: 50, couple: 0 }), [k]: Number(e.target.value) } })} />
+              </label>
+            ))}
+          </div>
+          <span className="mt-1 block text-xs text-muted">Used for the settlement view: who has paid what against what was agreed.</span>
         </div>
         <label className="block">
           <span className="label">Primary contact can approve payments up to</span>
@@ -637,13 +750,15 @@ function StepStyle({ w, set }: { w: Partial<Wedding>; set: (p: Partial<Wedding>)
   );
 }
 
-function StepReview({ w, events, contacts, config, goTo }: { w: Partial<Wedding>; events: EditableEvent[]; contacts: Partial<Contact>[]; config: Config; goTo: (n: number) => void }) {
+function StepReview({ w, events, contacts, config, goTo, ack, setAck }: { w: Partial<Wedding>; events: EditableEvent[]; contacts: Partial<Contact>[]; config: Config; goTo: (n: number) => void; ack: { bride: boolean; groom: boolean }; setAck: (a: { bride: boolean; groom: boolean }) => void }) {
+  const interfaith = new Set(w.traditionIds ?? []).size > 1;
+  const differing = events.filter((e) => e.ritualDifference);
   const city = (id?: string) => config.cities.find((c) => c.id === id)?.label ?? "—";
   const rows: [string, string, number][] = [
     ["Couple", `${w.coupleNames?.bride} & ${w.coupleNames?.groom}`, 1],
     ["Tradition", [...(w.traditionIds ?? []).map((t) => config.traditions.find((x) => x.id === t)?.label), ...(w.communityIds ?? []).map((c) => config.traditions.flatMap((t) => t.communities).find((x) => x.id === c)?.label)].filter(Boolean).join(", "), 1],
     ["Home cities", `${city(w.brideCity)} (bride) · ${city(w.groomCity)} (groom)`, 2],
-    ["Wedding city", city(w.weddingCity), 3],
+    ["Wedding city", `${city(w.weddingCity)}${w.pincode ? ` · ${w.pincode}${w.area ? ` (${w.area})` : ""}` : ""}`, 3],
     ["Budget", `${inrShort(w.totalBudget)} · ${w.flexibilityPct ? `+${w.flexibilityPct}% flexible` : "fixed"} · paid by ${w.fundedBy}`, 4],
     ["Events", `${events.filter((e) => e.enabled).length} events · peak ${Math.max(0, ...events.filter((e) => e.enabled).map((e) => e.guestsBride + e.guestsGroom))} guests`, 5],
     ["Primary contact", contacts.find((c) => c.isPrimary)?.name || "—", 6],
@@ -663,7 +778,25 @@ function StepReview({ w, events, contacts, config, goTo }: { w: Partial<Wedding>
           </div>
         ))}
       </dl>
-      <p className="text-sm text-muted">Next, we&apos;ll create your checklist, working back from your date, and show what to book first.</p>
+      {interfaith && (
+        <div className="rounded-[10px] border border-warn-600/30 bg-warn-100 p-4 text-sm">
+          <h3 className="font-serif text-lg text-ink">Two traditions, one plan</h3>
+          <p className="mt-1 text-muted">These events come from only one of the traditions. Talk them through, then both families tick below.</p>
+          <ul className="mt-2 list-disc pl-5">{differing.map((e) => <li key={e.id}><strong>{e.name}</strong>: {e.ritualDifference}</li>)}{!differing.length && <li>No events differ; rituals and food rules may still differ, so check with both families.</li>}</ul>
+          <p className="mt-2 text-muted">Also agree on: food rules (veg, Jain, halal), alcohol, and timings around prayers or muhurat.</p>
+          <label className="mt-2 flex items-center gap-2"><input type="checkbox" checked={ack.bride} onChange={(e) => setAck({ ...ack, bride: e.target.checked })} /> The bride's family has seen these differences</label>
+          <label className="mt-1 flex items-center gap-2"><input type="checkbox" checked={ack.groom} onChange={(e) => setAck({ ...ack, groom: e.target.checked })} /> The groom's family has seen these differences</label>
+        </div>
+      )}
+      <div className="text-sm">
+        <h3 className="font-serif text-lg">When you press Create my plan</h3>
+        <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted">
+          <li>Your events get times and dates{w.mainDate ? "" : " once the date is fixed (a task to book a consultation is added)"}.</li>
+          <li>A checklist is worked back from your date, with owners from your family.</li>
+          <li>A menu is started for each event with food, and rooms are estimated as guests reply.</li>
+          <li>Your first nudges point at the most urgent things to book.</li>
+        </ul>
+      </div>
     </Step>
   );
 }

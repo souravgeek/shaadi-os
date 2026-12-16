@@ -1,9 +1,17 @@
+import { notFound as denied } from "next/navigation";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { VENDOR_CATEGORIES, categoryById } from "@/domain/config";
 import { bucketForCategory, plannedAmount } from "@/domain/budget";
 import { LEAD_LABELS, slaBreached } from "@/domain/leads";
 import { listQuotes, readRouting, searchVendors, weddingState } from "@/server/services";
+import { pageCtx } from "@/server/page";
+import { listListings } from "@/server/listings";
+import { googlePlace } from "@/server/places";
+import { LiveSearch } from "@/components/vendors/LiveSearch";
+import { CounterOffer } from "@/components/vendors/CounterOffer";
+import { isRequiredCategory } from "@/domain/progress";
+import { lookupPincodeLocal } from "@/domain/pincode";
 import { DecisionBar } from "@/components/vendors/DecisionBar";
 import { VendorDiscovery } from "@/components/vendors/VendorDiscovery";
 import { AcceptQuote } from "@/components/vendors/AcceptQuote";
@@ -17,8 +25,12 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
   const { id, category } = await params;
   const cat = categoryById(category);
   if (!cat) notFound();
+  const { allow } = await pageCtx(id);
+  if (!(await pageCtx(id)).allow("vendors.view") && (await pageCtx(id)).viewer.role !== "admin") denied();
   const s = weddingState(id);
   const w = s.wedding;
+  const shortlisted = await Promise.all(listListings(id).filter((l) => l.categoryId === category).map(async (l) => (l.source === "google" ? { ...l, ...(await googlePlace(l.sourceId).then((p) => (p ? { name: p.name, address: p.address, phone: p.phone, website: p.website } : { name: "Google Maps place (details unavailable)" }))) } : l)));
+  const evPincode = s.events.find((e) => e.enabled && e.vendorCategories.includes(category) && e.pincode)?.pincode ?? w.pincode;
 
   const applicable = s.progress.applicable;
   const others = VENDOR_CATEGORIES.filter((c) => !applicable.includes(c.id));
@@ -30,7 +42,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
   const guests = Math.max(0, ...relevantEvents.map((e) => e.guestsBride + e.guestsGroom), s.peakGuests ? 0 : 200) || s.peakGuests;
   const tradition = w.traditionIds.filter((t) => t === "hindu" || t === "muslim").join(",");
   const halal = s.events.some((e) => e.enabled && e.food.includes("halal"));
-  const initial = searchVendors({ category, city: w.weddingCity, guests, budget: planned, tradition: category === "officiant" ? tradition : undefined, food: category === "caterer" && halal ? "halal" : undefined });
+  const initial = !w.isDemo ? { vendors: [], cityFallback: false, total: 0 } : searchVendors({ category, city: w.weddingCity, guests, budget: planned, tradition: category === "officiant" ? tradition : undefined, food: category === "caterer" && halal ? "halal" : undefined });
 
   const decision = s.decisions.find((d) => d.categoryId === category);
   const booking = s.bookings.find((b) => b.categoryId === category && b.status !== "cancelled");
@@ -50,13 +62,12 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
               href={`/w/${id}/vendors/${c.id}`}
               className={cx(
                 "flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm",
-                c.id === category ? "border-maroon-600 bg-maroon-600 text-white" : "border-line bg-paper hover:border-maroon-500",
+                c.id === category ? "border-ink bg-ink text-ivory" : "border-line bg-paper hover:border-ink/40",
                 i === applicable.length && "ml-3",
               )}
             >
-              <span>{c.icon}</span>
-              {c.label}
-              {finalized.has(c.id) ? <span className={c.id === category ? "text-white" : "text-henna-600"}>✓</span> : looking.has(c.id) ? <span className="h-1.5 w-1.5 rounded-full bg-marigold-500" /> : null}
+              {c.singular}
+              {finalized.has(c.id) ? <span className={c.id === category ? "text-white/80" : "text-henna-600"}>locked</span> : looking.has(c.id) ? <span className="h-1.5 w-1.5 rounded-full bg-marigold-500" aria-label="in progress" /> : null}
             </Link>
           ))}
         </div>
@@ -64,24 +75,22 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
 
       <header className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="font-serif text-2xl font-semibold">
-            {cat.icon} {cat.label}
-          </h1>
-          <p className="text-sm text-muted">
-            Budget for {cat.bucket.replace("_", " ")}: {inrShort(planned)} · needed for {relevantEvents.map((e) => e.name).join(", ") || "no enabled events"} · book by {cat.leadTimeDays} days before
+          <h1 className="font-serif text-3xl">{cat.singular}</h1>
+          <p className="mt-1 text-sm text-muted">
+            {isRequiredCategory(category) ? "Essential" : "Optional"} · budget {inrShort(planned)} · needed for {relevantEvents.map((e) => e.name).join(", ") || "no events that are switched on"} · usually booked {Math.round(cat.leadTimeDays / 30)} months ahead
           </p>
         </div>
-        <SimulateButton weddingId={id} />
+        {w.isDemo && <SimulateButton weddingId={id} />}
       </header>
 
       {/* 1. Final decision bar */}
-      <DecisionBar weddingId={id} categoryId={category} decision={decision} booking={booking ? { vendorName: booking.vendor?.name ?? "", contractAmount: booking.contractAmount, milestones: booking.milestones } : undefined} />
+      {allow("vendors.shortlist") && <DecisionBar weddingId={id} categoryId={category} decision={decision} booking={booking ? { vendorName: booking.vendor?.name ?? "", contractAmount: booking.contractAmount, milestones: booking.milestones } : undefined} />}
 
       {/* Leads in this category */}
       {leads.length > 0 && (
-        <section className="card">
-          <h2 className="font-serif text-lg font-semibold">Your requests</h2>
-          <ul className="mt-3 divide-y divide-line">
+        <section>
+          <h2 className="font-serif text-2xl">Your requests</h2>
+          <ul className="mt-3 divide-y divide-rule border-y border-rule">
             {leads.map((l) => {
               const q = quotes.filter((x) => x.leadId === l.id);
               const late = slaBreached(l, now);
@@ -95,9 +104,9 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
                   </div>
                   <LeadTimeline status={l.status} />
                   {q.map((quote) => (
-                    <div key={quote.id} className="mt-2 rounded-xl bg-ivory p-3 text-sm">
+                    <div key={quote.id} className="mt-2 rounded-[10px] border border-line bg-paper p-3 text-sm">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium">Quote {inr(quote.totals.total)}</span>
+                        <span className="font-medium">Quote{quote.version ? ` v${quote.version}` : ""}: {inr(quote.totals.total)}</span>
                         <span className="text-xs text-muted">
                           incl. {quote.gstPct}% GST · valid till {fmtDate(quote.validUntil)}
                         </span>
@@ -111,7 +120,11 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
                         ))}
                       </ul>
                       {quote.totals.total > planned && <p className="mt-1 text-xs text-warn-600">This is {inrShort(quote.totals.total - planned)} over your {cat.bucket.replace("_", " ")} budget.</p>}
-                      {quote.status === "sent" && <AcceptQuote quoteId={quote.id} vendorName={l.vendor?.name ?? ""} total={quote.totals.total} />}
+                      {quote.note && <p className="mt-1 text-xs text-muted">{quote.note}</p>}
+                      {quote.counter && quote.status === "sent" && <p className="mt-1 text-xs text-info-600">Your counter-offer: {inr(quote.counter.amount)} all-in. The vendor will reply with a revised quote.</p>}
+                      {quote.status === "sent" && allow("vendors.accept") && <AcceptQuote quoteId={quote.id} vendorName={l.vendor?.name ?? ""} total={quote.totals.total} />}
+                      {quote.status === "sent" && allow("vendors.share") && !quote.counter && <CounterOffer quoteId={quote.id} total={quote.totals.total} />}
+                      {quote.status === "sent" && !allow("vendors.accept") && <p className="mt-1 text-xs text-muted">Only the couple can accept quotes. Ask them to have a look.</p>}
                     </div>
                   ))}
                 </li>
@@ -121,8 +134,24 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
         </section>
       )}
 
-      {/* 2 + 3. Discovery and lead flow */}
-      <VendorDiscovery
+      <LiveSearch
+        weddingId={id}
+        categoryId={category}
+        categoryLabel={cat.plural}
+        pincode={evPincode}
+        area={evPincode ? lookupPincodeLocal(evPincode)?.area : undefined}
+        shortlisted={shortlisted}
+        canShortlist={allow("vendors.shortlist")}
+        canBook={allow("vendors.finalize")}
+        isDemo={!!w.isDemo}
+      />
+
+      {/* Sample marketplace: demo weddings only */}
+      {w.isDemo && (
+        <>
+          <h2 className="font-serif text-2xl">Sample partner vendors</h2>
+          <p className="-mt-3 text-sm text-muted">Synthetic vendors so you can try the full flow: share contact, quote, counter-offer, book, test payment. They are not real businesses.</p>
+          <VendorDiscovery
         weddingId={id}
         category={cat}
         city={w.weddingCity}
@@ -137,6 +166,8 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
         tradition={category === "officiant" ? tradition : undefined}
         defaultFood={category === "caterer" && halal ? "halal" : undefined}
       />
+        </>
+      )}
     </div>
   );
 }
@@ -147,7 +178,7 @@ function LeadTimeline({ status }: { status: string }) {
   return (
     <ol className="mt-2 flex flex-wrap gap-1 text-[11px]">
       {STEPS.map((st, i) => (
-        <li key={st} className={cx("rounded-full px-2 py-0.5", status === "lost" ? "bg-line text-muted" : i <= idx ? "bg-maroon-600 text-white" : "bg-maroon-50 text-muted")}>
+        <li key={st} className={cx("rounded-full px-2 py-0.5", status === "lost" ? "bg-line text-muted" : i <= idx ? "bg-ink text-ivory" : "bg-rule text-muted")}>
           {LEAD_LABELS[st]}
         </li>
       ))}

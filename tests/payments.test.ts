@@ -79,15 +79,30 @@ describe("payment state machine", () => {
     expect(availableActions("paid_held", "vendor").sort()).toEqual(["dispute", "refund"]);
   });
 
-  it("primary contact can approve up to the limit; above it needs an owner", () => {
+  it("primary contact approves up to the limit; above it their approval waits for the couple (two-person rule)", () => {
     expect(transitionPayment(paymentRequest({ amount: 100_000 }), "approve", primary, opts).status).toBe("approved");
-    try {
-      transitionPayment(paymentRequest({ amount: 100_001 }), "approve", primary, opts);
-      expect.unreachable();
-    } catch (e) {
-      expect((e as PaymentError).code).toBe("over_limit");
-    }
+    const first = transitionPayment(paymentRequest({ amount: 150_000 }), "approve", primary, opts);
+    expect(first.status).toBe("requested");
+    expect(first.approvals?.map((a) => a.by)).toEqual(["Mr. Sharma"]);
+    expect(transitionPayment(first, "approve", owner, opts).status).toBe("approved");
     expect(transitionPayment(paymentRequest({ amount: 5_000_000 }), "approve", owner, opts).status).toBe("approved");
+  });
+
+  it("above the two-person threshold two different people must approve", () => {
+    const o = { ...opts, twoPersonThreshold: 200_000 };
+    const one = transitionPayment(paymentRequest({ amount: 250_000 }), "approve", owner, o);
+    expect(one.status).toBe("requested");
+    expect(() => transitionPayment(one, "approve", owner, o)).toThrow(/already approved/);
+    const two = transitionPayment(one, "approve", { role: "owner", name: "Rohan" }, o);
+    expect(two.status).toBe("approved");
+    expect(two.approvedBy).toBe("Ananya and Rohan");
+    // the primary contact can be the second person, but an owner must be one of the two
+    const p1 = transitionPayment(paymentRequest({ amount: 250_000 }), "approve", primary, o);
+    expect(transitionPayment(p1, "approve", owner, o).status).toBe("approved");
+  });
+
+  it("GST on platform fees is shown on the vendor statement", () => {
+    expect(computePayout(100_000, 8, 2, 18)).toEqual({ gross: 100_000, commission: 8_000, fee: 2_000, gst: 1_800, net: 88_200 });
   });
 
   it("pay requires a method", () => {
@@ -107,6 +122,6 @@ describe("payment state machine", () => {
   });
 
   it("payout rounding", () => {
-    expect(computePayout(12_345, 8, 2)).toEqual({ gross: 12_345, commission: 988, fee: 247, net: 11_110 });
+    expect(computePayout(12_345, 8, 2)).toEqual({ gst: 0, gross: 12_345, commission: 988, fee: 247, net: 11_110 });
   });
 });

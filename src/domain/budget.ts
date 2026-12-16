@@ -1,5 +1,5 @@
 import { BUDGET_BUCKETS, categoryById } from "./config";
-import type { Booking, FinalizedVendorRecord, PaymentRequest, Side } from "./types";
+import type { Booking, FinalizedVendorRecord, OutsidePayment, PaymentRequest, Side } from "./types";
 
 export interface BudgetInput {
   totalBudget: number;
@@ -8,6 +8,8 @@ export interface BudgetInput {
   bookings: Booking[];
   decisions: FinalizedVendorRecord[];
   paymentRequests: PaymentRequest[];
+  /** Cash, UPI and bank payments made outside the platform: real money. */
+  outsidePayments?: OutsidePayment[];
 }
 
 export interface BucketLine {
@@ -25,7 +27,9 @@ export interface BucketLine {
 
 export interface BudgetSummary {
   lines: BucketLine[];
-  totals: { planned: number; committed: number; paid: number; balance: number; remaining: number };
+  totals: { planned: number; committed: number; paid: number; balance: number; remaining: number; testPaid: number };
+  /** Share of the contingency pot already eaten by over-plan categories (warn at 50% and 80%). */
+  contingency: { planned: number; used: number; usedPct: number };
   ceiling: number; // total * (1 + flexibility)
   utilisationPct: number; // committed / total
   paidPct: number; // paid / total
@@ -54,15 +58,21 @@ export function computeBudget(input: BudgetInput): BudgetSummary {
     if (b.status === "cancelled") continue;
     add(committed, bucketForCategory(b.categoryId), b.contractAmount);
   }
-  // Off-platform decisions carry their own contract / advance amounts.
+  // Off-platform decisions carry their own contract amounts; what was paid lives in the
+  // outside-payments ledger, so nothing is counted twice.
   for (const d of input.decisions) {
     if (d.decision !== "yes") continue;
-    const bucket = bucketForCategory(d.categoryId);
-    if (d.contractAmount) add(committed, bucket, d.contractAmount);
-    if (d.advancePaid) add(paid, bucket, d.advancePaid);
+    if (d.contractAmount) add(committed, bucketForCategory(d.categoryId), d.contractAmount);
   }
+  for (const op of input.outsidePayments ?? []) add(paid, bucketForCategory(op.categoryId ?? "misc"), op.amount);
+  // Test-mode payments (Part C §24) are shown separately and never count as real money paid.
+  let testPaid = 0;
   for (const pr of input.paymentRequests) {
     if (!PAID_STATUSES.has(pr.status)) continue;
+    if (pr.simulated) {
+      testPaid += pr.amount;
+      continue;
+    }
     const booking = bookingById.get(pr.bookingId);
     add(paid, bucketForCategory(booking?.categoryId ?? "misc"), pr.amount);
   }
@@ -99,7 +109,11 @@ export function computeBudget(input: BudgetInput): BudgetSummary {
     paid: sum("paid"),
     balance: sum("balance"),
     remaining: input.totalBudget - sum("committed"),
+    testPaid,
   };
+  const contLine = lines.find((l) => l.bucket === "contingency");
+  const used = lines.filter((l) => l.bucket !== "contingency").reduce((s, l) => s + Math.max(l.committed - l.planned, 0), 0);
+  const contingency = { planned: contLine?.planned ?? 0, used, usedPct: contLine?.planned ? Math.round((used / contLine.planned) * 100) : used > 0 ? 100 : 0 };
   const ceiling = Math.round(input.totalBudget * (1 + input.flexibilityPct / 100));
   return {
     lines,
@@ -109,6 +123,7 @@ export function computeBudget(input: BudgetInput): BudgetSummary {
     paidPct: input.totalBudget ? Math.round((totals.paid / input.totalBudget) * 100) : 0,
     splitTotalPct: Object.values(input.budgetSplit).reduce((s, v) => s + v, 0),
     overCeiling: totals.committed > ceiling,
+    contingency,
   };
 }
 

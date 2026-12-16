@@ -48,9 +48,9 @@ export function EventEditor({ events, onChange, cities }: { events: EditableEven
                 <div className="text-xs text-muted">
                   {e.date ?? "date TBD"} · {cities.find((c) => c.id === e.city)?.label ?? "city TBD"} · {e.guestsBride + e.guestsGroom} guests · {e.venueType.replace("_", " ")}
                 </div>
-                {e.ritualDifference && <div className="mt-1 text-xs text-warn-600">⚠ {e.ritualDifference}</div>}
+                {e.ritualDifference && <div className="mt-1 text-xs text-warn-600">Note: {e.ritualDifference}</div>}
               </button>
-              <span className="text-muted">{open === e.id ? "▴" : "▾"}</span>
+              <span className="text-muted">{open === e.id ? "Close" : "Edit"}</span>
             </div>
             {open === e.id && (
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
