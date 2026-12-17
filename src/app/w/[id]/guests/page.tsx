@@ -43,7 +43,10 @@ export default async function GuestsPage({ params }: { params: Promise<{ id: str
   };
   return (
     <div className="space-y-8">
-      <Link className="btn-secondary" href={`/w/${id}/cards`}>Make an invitation or card</Link>
+      <div className="flex flex-wrap gap-2">
+        <Link className="btn-secondary" href={`/w/${id}/cards`}>Make an invitation or card</Link>
+        {allow("guests.campaign") && <Link className="btn-primary" href={`/w/${id}/communications?tab=calls`}>Preview AI invitation calls</Link>}
+      </div>
       <GuestTools
         weddingId={id}
         capacity={s.capacity}
@@ -55,7 +58,7 @@ export default async function GuestsPage({ params }: { params: Promise<{ id: str
         canImport={allow("guests.edit_side") || allow("guests.edit_own")}
         couple={`${s.wedding.coupleNames.bride} & ${s.wedding.coupleNames.groom}`}
       />
-      <GuestsWorkspace weddingId={id} couple={`${s.wedding.coupleNames.bride} & ${s.wedding.coupleNames.groom}`} guests={approved} invites={invites} events={events} headcounts={s.headcounts} />
+      <GuestsWorkspace demoCalls={!!s.wedding.isDemo && allow("guests.campaign")} weddingId={id} couple={`${s.wedding.coupleNames.bride} & ${s.wedding.coupleNames.groom}`} guests={approved} invites={invites} events={events} headcounts={s.headcounts} />
     </div>
   );
 }

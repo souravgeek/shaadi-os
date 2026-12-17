@@ -1,3 +1,4 @@
+import type { HubState } from "@/domain/communications";
 import { cache } from "react";
 import { supabaseStore } from "./supabase";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -82,6 +83,7 @@ export interface DB {
   tasks: Task[];
   suggestionStates: (SuggestionState & { weddingId: string })[];
   campaigns: Campaign[];
+  communications: HubState[];
   consents: ConsentRecord[];
   audit: AuditEntry[];
   menus: Menu[];
@@ -120,6 +122,7 @@ export function emptyDB(): DB {
     tasks: [],
     suggestionStates: [],
     campaigns: [],
+    communications: [],
     consents: [],
     audit: [],
     menus: [],
@@ -459,7 +462,7 @@ export function refreshDemo(db: DB) {
   const fresh = buildSeedDB(emptyDB());
   const scoped = [
     "events", "contacts", "routing", "leads", "quotes", "bookings", "decisions", "paymentRequests", "outsidePayments",
-    "guests", "invites", "tasks", "suggestionStates", "campaigns", "consents", "menus", "hotels", "allocations", "checkins", "notices", "listings",
+    "guests", "invites", "tasks", "suggestionStates", "campaigns", "communications", "consents", "menus", "hotels", "allocations", "checkins", "notices", "listings",
   ] as const;
   for (const k of scoped) {
     const rows = ((db[k] ?? []) as { weddingId?: string }[]).filter((r) => !r.weddingId || !demo.has(r.weddingId));

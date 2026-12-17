@@ -22,7 +22,7 @@ const OUTCOME: Record<string, { label: string; tone: "good" | "risk" | "warn" | 
   escalated: { label: "Needs a family call", tone: "risk" },
 };
 
-export function GuestsWorkspace({ weddingId, couple, guests, invites, events, headcounts }: { weddingId: string; couple: string; guests: Guest[]; invites: InviteOverride[]; events: Ev[]; headcounts: EventHeadcount[] }) {
+export function GuestsWorkspace({ weddingId, couple, guests, invites, events, headcounts, demoCalls }: { demoCalls: boolean; weddingId: string; couple: string; guests: Guest[]; invites: InviteOverride[]; events: Ev[]; headcounts: EventHeadcount[] }) {
   const router = useRouter();
   const [tab, setTab] = useState<"list" | "matrix" | "calls">("matrix");
   const [limit, setLimit] = useState(PAGE_SIZE);
@@ -90,9 +90,9 @@ export function GuestsWorkspace({ weddingId, couple, guests, invites, events, he
       </section>
 
       <div className="flex flex-wrap items-center gap-2">
-        {(["matrix", "list", "calls"] as const).map((t) => (
+        {(["matrix", "list", "calls"] as const).filter(t => t !== "calls" || demoCalls).map((t) => (
           <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)} className={cx("rounded-full border px-3 py-1.5 text-sm", tab === t ? "border-maroon-600 bg-maroon-600 text-white" : "border-line bg-paper")}>
-            {t === "matrix" ? "Who's invited to what" : t === "list" ? "Add or import guests" : "AI RSVP calls"}
+            {t === "matrix" ? "Who's invited to what" : t === "list" ? "Add or import guests" : "Simulate sample RSVPs"}
           </button>
         ))}
         <input className="input ml-auto w-44 py-1.5" placeholder="Search guests" value={filter.q} onChange={(e) => { setLimit(PAGE_SIZE); setFilter({ ...filter, q: e.target.value }); }} />
@@ -192,7 +192,7 @@ export function GuestsWorkspace({ weddingId, couple, guests, invites, events, he
       )}
 
       {tab === "list" && <AddGuests weddingId={weddingId} />}
-      {tab === "calls" && <CallCampaign weddingId={weddingId} couple={couple} guests={guests} events={events} />}
+      {demoCalls && tab === "calls" && <CallCampaign weddingId={weddingId} couple={couple} guests={guests} events={events} />}
     </div>
   );
 }
@@ -282,13 +282,11 @@ function CallCampaign({ weddingId, couple, guests, events }: { weddingId: string
   const targets = guests.filter((g) => !g.doNotCall && g.phone && (who === "all" || (who === "pending" ? !g.lastCall || ["no_answer", "callback", "maybe"].includes(g.lastCall.outcome) : g.side === who)));
   const evs = events.filter((e) => eventIds.includes(e.id));
   const script = `Namaste! I'm an automated calling assistant on behalf of ${couple}. Is this a good time for a 2-minute invitation call?\n\n${evs.map((e) => `• ${e.name} on ${e.date ?? "date TBA"}${e.time ? ` at ${e.time}` : ""}: will you be able to join?`).join("\n")}\n\nHow many people will be coming, including you? Any dietary needs? Do you need a stay or help with travel?\n\nThank you! The family will share venue details on WhatsApp.`;
-  const hour = new Date().getHours();
-  const inWindow = hour >= 10 && hour < 20;
 
   return (
     <section className="grid gap-4 lg:grid-cols-5">
       <div className="card space-y-4 lg:col-span-2">
-        <SectionTitle title="RSVP call campaign" sub="Our calling assistant phones guests in their language, says clearly that it is automated, and records each answer for every event." />
+        <SectionTitle title="RSVP call campaign" sub="This demo changes the sample wedding’s RSVPs. Use the Communication Hub to test without changing replies." />
         <div>
           <span className="label">Events to ask about</span>
           <div className="flex flex-wrap gap-1.5">
@@ -315,7 +313,7 @@ function CallCampaign({ weddingId, couple, guests, events }: { weddingId: string
           </span>
         </label>
         <div className="rounded-xl bg-ivory p-3 text-xs text-muted">
-          Calls only go out between 10 AM and 8 PM ({inWindow ? "you're in the window now" : "outside the window: calls queue until 10 AM"}). Each guest gets up to 2 retries. Anyone who is upset or confused is handed to a family member.
+          This simulation runs immediately. No phone calls are placed.
         </div>
         <details className="rounded-xl border border-line p-3 text-sm">
           <summary className="cursor-pointer font-medium">Preview the script</summary>
@@ -330,7 +328,7 @@ function CallCampaign({ weddingId, couple, guests, events }: { weddingId: string
             disabled={!tested || busy || !targets.length || !eventIds.length}
             title={!tested ? "Do a test call first" : ""}
             onClick={async () => {
-              if (!confirm(`Call ${targets.length} guests about ${evs.length} events?`)) return;
+              if (!confirm(`Replace sample RSVP answers for up to ${targets.length} guests across ${evs.length} events?`)) return;
               setBusy(true);
               const c = await api<{ results: Record<string, number> }>(`/api/weddings/${weddingId}/campaigns`, "POST", { eventIds, guestIds: targets.map((g) => g.id) });
               setResult(c.results);
@@ -338,7 +336,7 @@ function CallCampaign({ weddingId, couple, guests, events }: { weddingId: string
               router.refresh();
             }}
           >
-            {busy ? "Calling…" : `Start calling ${targets.length} guests`}
+            {busy ? "Calling…" : `Simulate ${targets.length} calls`}
           </button>
         </div>
         {result && (
@@ -350,7 +348,7 @@ function CallCampaign({ weddingId, couple, guests, events }: { weddingId: string
             ))}
           </div>
         )}
-        <p className="text-xs text-muted">Demo mode: calls are simulated. In production they go through the voice agent, which follows TRAI/DND rules and records consent.</p>
+        <p className="text-xs text-muted">Sample replies are visible to everyone using this demo wedding.</p>
       </div>
       <div className="card lg:col-span-3">
         <SectionTitle title="Call results" />

@@ -14,7 +14,7 @@ import { currentUser } from "@/server/auth";
 
 export const dynamic = "force-dynamic";
 
-const NAV_KEYS = ["nav.home", "nav.events", "nav.vendors", "nav.guests", "nav.cards", "nav.stay", "nav.menu", "nav.budget", "nav.checklist", "nav.documents", "nav.dayof", "nav.settings", "nav.more", "nav.group.plan", "nav.group.people", "nav.group.run"] as const;
+const NAV_KEYS = ["nav.home", "nav.events", "nav.vendors", "nav.guests", "nav.communications", "nav.cards", "nav.stay", "nav.menu", "nav.budget", "nav.checklist", "nav.documents", "nav.dayof", "nav.settings", "nav.more", "nav.group.plan", "nav.group.people", "nav.group.run"] as const;
 
 export default async function WorkspaceLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -56,16 +56,18 @@ export default async function WorkspaceLayout({ children, params }: { children: 
     <div className={present ? "text-[17px]" : undefined}>
       <WorkspaceShell
         id={id}
-        sections={visibleSections(viewer.role)}
+        sections={visibleSections(viewer.role).filter(key => !viewer.readOnly || key !== "communications")}
         labels={labels}
+        tools={<>
+          {!viewer.readOnly && <AssistantPanel weddingId={id} />}
+          {!offline && w.isDemo && <DemoPanel weddingId={id} daysToGo={daysToGo} clock={clock} present={present} />}
+        </>}
         canSettings={!viewer.readOnly && can(viewer.role, "settings")}
         top={<TopBar account={user ? (user.name ?? "Account") : null} id={id} couple={`${w.coupleNames.bride} & ${w.coupleNames.groom}`} isDemo={!!w.isDemo} daysToGo={daysToGo} lang={lang} readOnly={viewer.readOnly} people={people} viewer={{ name: viewer.name, relation: viewer.relation, roleLabel: ROLE_LABEL[viewer.role] ?? viewer.role, contactId: viewer.contactId, isOwnerView: viewer.via === "owner" }} />}
       >
         {offline && <p role="status" className="mb-4 rounded-lg bg-paper p-3">Storage is temporarily unavailable. You’re viewing sample data. Changes to the plan cannot be saved. <a href={`/w/${id}`} className="underline">Retry</a></p>}
         {children}
       </WorkspaceShell>
-      {!viewer.readOnly && <AssistantPanel weddingId={id} />}
-      {!offline && w.isDemo && <DemoPanel weddingId={id} daysToGo={daysToGo} clock={clock} present={present} />}
     </div>
   );
 }

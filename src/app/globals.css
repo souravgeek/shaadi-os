@@ -202,3 +202,26 @@ button:enabled, summary, select:enabled { cursor: pointer; }
     }
   }
 }
+
+/* Keep the assistant and demo launchers clear of the Hub's review controls. */
+@media (max-width: 47.999rem) {
+  .hub-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-direction: row-reverse;
+    margin-bottom: 1rem;
+  }
+  .hub-tools > button, .hub-tools > div:has(> button) {
+    position: static;
+    padding-block: .4rem;
+  }
+  .hub-tools > button > span {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    margin: 0;
+    font-size: .75rem;
+  }
+}

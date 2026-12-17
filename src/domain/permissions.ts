@@ -84,11 +84,13 @@ export function whoCan(cap: Capability, contacts: Contact[]): string {
 }
 
 /** Workspace sections a role sees in the navigation (§29.1: hide, don't disable). */
-export type Section = "home" | "events" | "vendors" | "guests" | "cards" | "stay" | "menu" | "budget" | "checklist" | "documents" | "dayof";
+export type Section = "home" | "events" | "vendors" | "guests" | "communications" | "cards" | "stay" | "menu" | "budget" | "checklist" | "documents" | "dayof";
 export function visibleSections(role: ActorRole | MemberRole): Section[] {
   const s: Section[] = ["home", "events"];
   if (can(role, "vendors.view")) s.push("vendors");
-  s.push("guests", "cards");
+  s.push("guests");
+  if (can(role, "guests.campaign")) s.push("communications");
+  s.push("cards");
   if (can(role, "stay.manage") || role === "family") s.push("stay");
   s.push("menu");
   if (can(role, "budget.view")) s.push("budget");

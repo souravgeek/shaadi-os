@@ -69,7 +69,9 @@ export function AssistantPanel({ weddingId }: { weddingId: string }) {
       {open && (
         <div className="fixed inset-x-2 bottom-36 z-40 flex max-h-[70vh] flex-col rounded-2xl border border-line bg-paper shadow-2xl sm:inset-x-auto sm:right-4 sm:w-[400px] md:bottom-20" role="dialog" aria-label="Planning assistant">
           <div className="border-b border-line px-4 py-3">
-            <div className="font-serif font-semibold">Planning assistant</div>
+            <div className="flex items-center justify-between font-serif font-semibold">Planning assistant
+              <button className="btn-ghost" aria-label="Close assistant" onClick={() => setOpen(false)}><Icon name="x" /></button>
+            </div>
             <div className="text-xs text-muted">Knows your plan. It suggests actions, and you confirm each one before anything happens.</div>
           </div>
           <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3 text-sm">

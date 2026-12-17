@@ -1209,7 +1209,7 @@ export function deleteWedding(weddingId: string) {
   return mutate((db) => {
     const w = must(db.weddings.find((x) => x.id === weddingId), "Wedding");
     if (w.isDemo) throw new BadRequest("Sample weddings can't be deleted; use Reset demo instead.");
-    const keys = ["events", "contacts", "routing", "leads", "quotes", "bookings", "decisions", "paymentRequests", "outsidePayments", "guests", "invites", "tasks", "suggestionStates", "campaigns", "consents", "menus", "hotels", "allocations", "checkins", "notices", "listings"] as const;
+    const keys = ["events", "contacts", "routing", "leads", "quotes", "bookings", "decisions", "paymentRequests", "outsidePayments", "guests", "invites", "tasks", "suggestionStates", "campaigns", "communications", "consents", "menus", "hotels", "allocations", "checkins", "notices", "listings"] as const;
     for (const k of keys) (db as unknown as Record<string, { weddingId?: string }[]>)[k] = (db[k] as { weddingId?: string }[]).filter((r) => r.weddingId !== weddingId);
     db.weddings = db.weddings.filter((x) => x.id !== weddingId);
     db.audit = db.audit.filter((a) => a.weddingId !== weddingId);

@@ -103,3 +103,13 @@ All keys go in Netlify → Site configuration → Environment variables, then tr
 Until these are set, the sign-in page shows phone sign-in as "will be switched on" and offers Google.
 
 Codes are six digits, valid 10 minutes, 5 tries, 30 seconds between resends, at most 5 per number and 8 per network address an hour; they are stored only as keyed hashes and never logged.
+
+## Communication Hub simulations
+
+Open **Communication Hub** in a wedding as the couple, primary contact or coordinator. WhatsApp and AI Calls preview personalised scripts. Voice playback uses an installed local English or Hindi voice when available. Test mode assumes opt-in solely for rehearsal. It never records consent, makes calls, sends messages, changes guest responses or charges anyone. The older simulator that changes RSVPs is restricted to sample weddings.
+
+Under **Automations**, enable the desired rules and save the schedule. Select a date and choose **Simulate this day** to try the saved rules immediately using the current guest list and plan. Rehearsals do not consume scheduled runs. The latest 25 tests per wedding appear in **Delivery Reports**.
+
+For unattended simulations, set a random server-only `COMMUNICATIONS_CRON_SECRET` and configure a trusted scheduler to POST to `/api/communications/schedule` every 15 minutes over HTTPS. Supply `Authorization: Bearer <secret>` from the scheduler's secret store. Without the secret, requests are rejected. The endpoint processes all enabled weddings, running each due rule once per Indian calendar day at or after the selected hour and before 20:00 IST. Missed days are skipped. Use persistent storage shared by the scheduler and web app. Demo time travel does not advance the scheduler.
+
+There is no live delivery switch. Live operation requires provider integration, verified channel consent and opt-out handling, delivery callbacks and a separate approval process.
