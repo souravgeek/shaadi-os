@@ -34,6 +34,7 @@ responder (vendor search, ritual lookup, task proposals), so the demo still work
 | Variable | Purpose |
 |---|---|
 | `DATABASE_URL` | Postgres connection string (for example Supabase). When set, all data goes to table `shaadi_store`, created automatically |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Server-side Supabase Data API credentials. See the migration steps below. |
 | `ADMIN_KEY` | Enables the real admin console: sign in at `/admin` with this key to see real weddings and triage feedback |
 | `SHAADI_DEMO_ADMIN` | `off` hides the demo admin console (sample data only) that the Demo panel opens |
 | `SHAADI_SECRET` | Optional secret for signing RSVP links (otherwise a random one is stored with the data) |
@@ -41,7 +42,7 @@ responder (vendor search, ritual lookup, task proposals), so the demo still work
 | `OVERPASS_URL` | Your own OpenStreetMap Overpass endpoint (the public ones are often busy) |
 | `PLACES_DAILY_LIMIT` | Live searches per wedding per day (default 60) |
 | `PAYMENTS_MODE` | `simulated` (default). `live` needs a payment partner, which isn't integrated |
-| `SHAADI_STORE` | Force a backend: `postgres`, `netlify`, `file` or `memory` |
+| `SHAADI_STORE` | Force a backend: `supabase`, `postgres`, `netlify`, `file` or `memory` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Turns on "Continue with Google" |
 | `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID` | Turns on phone sign-in (codes by SMS through MSG91, DLT-approved template) |
 | `ADMIN_EMAILS` | Comma-separated Google emails that get the real admin console when signed in with Google |
@@ -69,10 +70,15 @@ weddings.
 | `simulateVendors` | Real vendor activity (remove the demo routes) |
 
 ## Deploying to Netlify
-Nothing to configure: the Next.js runtime provides the Blobs context and the store uses it. Set
-`ADMIN_KEY` in Site settings → Environment variables to use the real admin console. To use Supabase
-instead, set `DATABASE_URL` to its connection string (Settings → Database → Connection string,
-"Session pooler" URI). The admin console shows which storage is in use.
+By default Netlify uses Blobs. Set `ADMIN_KEY` in the server environment to use the real admin console.
+A direct PostgreSQL connection via `DATABASE_URL` takes precedence over automatic Supabase detection.
+
+### Supabase over HTTPS
+
+1. In the target project's SQL editor, run [the store migration](../supabase/migrations/20261217000100_wedding_store.sql). It uses the same row as the direct PostgreSQL backend and disables client access to the table. Keep the Data API enabled for the public schema.
+2. Before switching from Blobs or another database, back up and transfer any existing wedding document. Changing configuration alone does not copy records. An empty table gets sample data on the first successful load.
+3. In Netlify's production Functions environment set `SHAADI_STORE=supabase`, `SUPABASE_URL=https://<project-ref>.supabase.co` and `SUPABASE_SECRET_KEY` to a new server secret. Mark the key as sensitive. Never prefix it with `NEXT_PUBLIC_`. For local development, use an ignored `.env.local` with a separate test project.
+4. Redeploy and check that the admin storage label says `supabase`. Verify the expected wedding records and a saved edit after reload. If a read fails, check the server logs for the HTTP status. A 404 can mean the table is missing from the Data API schema cache.
 
 ## Switching on sign-in and live vendor search (one-time, in Google Cloud, MSG91 and Netlify)
 

@@ -1,6 +1,8 @@
 .codesight
 .data
-.env*.local
+.env*
+!.env.example
+supabase/.temp/
 .next
 *.tsbuildinfo
 next-env.d.ts

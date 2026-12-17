@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { supabaseStore } from "./supabase";
 import { AsyncLocalStorage } from "node:async_hooks";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -41,6 +42,7 @@ import type {
  * docs/01-data-model.md. Where it lives depends on the environment:
  *
  *   DATABASE_URL set      → Postgres (for example Supabase), table shaadi_store
+ *   Supabase API configured → same table over HTTPS
  *   running on Netlify    → Netlify Blobs (site-wide store, survives deploys and cold starts)
  *   otherwise             → .data/db.json on disk (local development)
  *
@@ -283,6 +285,16 @@ function backend(): Backend {
   const url = process.env.DATABASE_URL;
   if (forced === "memory" || (!forced && process.env.VITEST)) backendCache = memoryBackend();
   else if (forced === "postgres" || (!forced && url)) backendCache = postgresBackend(url!);
+  else if (forced === "supabase" || (!forced && process.env.SUPABASE_URL && process.env.SUPABASE_SECRET_KEY)) {
+    backendCache = {
+      name: "supabase",
+      async load() {
+        const row = await supabaseStore().load();
+        return row && { db: normalise(row.doc), version: row.version };
+      },
+      save: (doc, prev) => supabaseStore().save(doc, prev),
+    };
+  }
   else if (forced === "netlify" || (!forced && ON_NETLIFY)) backendCache = netlifyBackend(localFile);
   else backendCache = localFile();
   return backendCache;
@@ -294,7 +306,7 @@ function localFile(): Backend {
 
 export function storeInfo() {
   const b = backend();
-  return { backend: b.name, persistent: b.name === "postgres" || b.name === "netlify-blobs" || (b.name.startsWith("file:") && !ON_SERVERLESS) };
+  return { backend: b.name, persistent: b.name === "supabase" || b.name === "postgres" || b.name === "netlify-blobs" || (b.name.startsWith("file:") && !ON_SERVERLESS) };
 }
 
 // ---------------------------------------------------------------- request lifecycle
