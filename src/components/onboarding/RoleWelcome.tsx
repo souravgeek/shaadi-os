@@ -3,18 +3,19 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { User } from "@/domain/types";
+import { portals } from "@/domain/portals";
 import { api } from "@/lib/api";
 import { cx } from "@/lib/format";
 import { Icon } from "../Icon";
 
 const roles = [
-  { id: "couple", label: "We’re getting married", detail: "Create our wedding plan", icon: "heart", action: "Start our plan" },
-  { id: "family", label: "I’m family or a friend", detail: "Join a wedding by invitation", icon: "users", action: "Open invitation" },
-  { id: "planner", label: "I’m a wedding planner", detail: "Coordinate a couple’s celebration", icon: "clipboard", action: "Plan a wedding" },
-  { id: "vendor", label: "I’m a vendor", detail: "List my business for couples", icon: "store", action: "Set up my listing" },
+  { id: "couple", label: "We’re getting married", detail: "Create our wedding plan", icon: "heart", action: "Open couple portal" },
+  { id: "family", label: "I’m family or a friend", detail: "Join a wedding by invitation", icon: "users", action: "Open family portal" },
+  { id: "planner", label: "I’m a wedding planner", detail: "Coordinate a couple’s celebration", icon: "clipboard", action: "Open planner portal" },
+  { id: "vendor", label: "I’m a vendor", detail: "List my business for couples", icon: "store", action: "Open vendor portal" },
 ] as const;
 type Role = typeof roles[number]["id"];
-type Account = Pick<User, "name" | "roleType" | "productEmails"> & { consented: boolean; hasPlan: boolean };
+type Account = Pick<User, "name" | "roleType" | "productEmails"> & { consented: boolean };
 
 const slides = [
   { title: "Couples", headline: "Your wedding, together.", text: "Choose ceremonies, split the budget, compare vendors and design invitations. Bring people into your plan and decide who does what.", tone: "#701e39", caption: "Save the date", name: "Ananya & Rohan", lines: ["14 February · Jaipur", "Mehendi   ·   Sangeet   ·   Pheras"], icon: "heart" },
@@ -59,7 +60,6 @@ export function RoleWelcome({ account }: { account: Account | null }) {
   const [paused, setPaused] = useState(false);
   const [hover, setHover] = useState(false);
   const [name, setName] = useState(account?.name ?? "");
-  const [link, setLink] = useState("");
   const [terms, setTerms] = useState(!!account?.consented);
   const [adult, setAdult] = useState(!!account?.consented);
   const [emails, setEmails] = useState(!!account?.productEmails);
@@ -87,23 +87,14 @@ export function RoleWelcome({ account }: { account: Account | null }) {
   async function proceed() {
     if (busy) return;
     setError("");
-    let invite = "";
-    if ((who === "family" || who === "planner") && link.trim()) {
-      try {
-        const url = new URL(link.trim(), window.location.origin);
-        if (url.origin !== window.location.origin || !/^\/join\/[\w-]+\.[\w-]+\.[\w-]+$/.test(url.pathname)) throw Error();
-        invite = url.pathname;
-      } catch { return setError("Paste the full invitation link for this site, including /join/."); }
-    }
-    if (who === "family" && !invite && !account) return setError("Ask the couple for your personal invitation link and paste it above.");
     setBusy(true);
     try {
-      let destination = who === "vendor" ? "/vendor/onboarding" : "/onboarding/new";
-      if (account) {
+      let destination: string = portals[who];
+      if (account && (!account.consented || account.roleType !== who)) {
         const saved = await api<{ redirect: string }>("/api/auth/consent", "POST", { name, terms, adult, productEmails: emails, roleType: who });
         destination = saved.redirect;
       }
-      window.location.assign(invite || destination);
+      window.location.assign(destination);
     } catch (err) { setError((err as Error).message); setBusy(false); }
   }
   return <main className="mx-auto grid max-w-6xl items-stretch gap-7 px-4 py-6 md:grid-cols-2 md:gap-10 md:py-10 lg:gap-16">
@@ -119,15 +110,14 @@ export function RoleWelcome({ account }: { account: Account | null }) {
           <input type="radio" name="role" className="size-4 shrink-0 accent-maroon-600" value={r.id} checked={who === r.id} onChange={() => { setWho(r.id); setError(""); show(i); }} />
         </label>)}
       </fieldset>
-      {(who === "family" || who === "planner") && <label className="motion-enter mt-4 block"><span className="label">Personal invitation link{(who === "planner" || account) && " (optional)"}</span><input className="input" placeholder="Paste the link from the couple" value={link} onChange={e => { setLink(e.target.value); setError(""); }} /></label>}
-      {account && <div className="mt-4 space-y-2 text-sm">
+      {account && !account.consented && <div className="mt-4 space-y-2 text-sm">
         <label className="block"><span className="label">Your name</span><input className="input" value={name} onChange={e => setName(e.target.value)} autoComplete="name" maxLength={80} /></label>
         <label className="flex gap-2"><input type="checkbox" checked={terms} onChange={e => setTerms(e.target.checked)} required /><span>I accept the <Link href="/privacy" target="_blank" className="underline">terms and privacy policy</Link>.</span></label>
         <label className="flex gap-2"><input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} required />I am 18 or older.</label>
         <label className="flex gap-2"><input type="checkbox" checked={emails} onChange={e => setEmails(e.target.checked)} />Send occasional product updates (optional).</label>
       </div>}
       {error && <p role="alert" className="mt-3 text-sm text-risk-600">{error}</p>}
-      <button className="btn-primary mt-5 min-h-12 w-full text-base" disabled={busy}>{busy ? "Opening…" : (who === "family" || who === "planner") && link.trim() ? "Open invitation" : account?.hasPlan && who !== "vendor" ? "Open my plan" : account && who === "family" ? "Go to my account" : role.action}<Icon name="arrow" /></button>
+      <button className="btn-primary mt-5 min-h-12 w-full text-base" disabled={busy}>{busy ? "Opening…" : role.action}<Icon name="arrow" /></button>
       <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-muted"><Icon name="lock" className="mt-0.5 shrink-0" />The couple controls access to an existing wedding. Your choice here only sets where you start.</p>
     </form>
     <section className="flex min-w-0 flex-col justify-center overflow-hidden rounded-[24px] px-5 py-7 text-center text-ivory transition-colors duration-500 lg:px-10 lg:py-9" style={{backgroundColor:slide.tone}} aria-roledescription="carousel" aria-label="Explore Taiyaari" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>

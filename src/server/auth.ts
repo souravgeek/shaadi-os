@@ -1,3 +1,4 @@
+import { portals } from "@/domain/portals";
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import type { User } from "@/domain/types";
@@ -171,9 +172,9 @@ export function addMembership(userId: string, m: { weddingId: string; kind: "own
 
 /** After sign-in: where to go (Part B §17.2 decision tree). */
 export function landingFor(user: User, next?: string): string {
-  if (next && next.startsWith("/") && !next.startsWith("//")) return next;
   if (!user.consentAt) return "/account/welcome";
-  if (user.roleType === "vendor") return "/vendor";
+  if (next && /^\/(?![\/\\])/.test(next) && !/[\r\n\t]/.test(next)) return next;
+  if (user.roleType && Object.hasOwn(portals, user.roleType)) return portals[user.roleType];
   const live = user.memberships.filter((m) => readDB().weddings.some((w) => w.id === m.weddingId));
   if (live.length === 1) return `/w/${live[0].weddingId}`;
   return live.length ? "/account" : "/account/welcome";

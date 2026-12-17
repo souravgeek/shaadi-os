@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BRAND } from "@/lib/brand";
-import { currentUser } from "@/server/auth";
+import { authConfig, currentUser } from "@/server/auth";
 
 export function Wordmark({ small }: { small?: boolean }) {
   return (
@@ -12,6 +12,7 @@ export function Wordmark({ small }: { small?: boolean }) {
 }
 
 export async function PublicHeader() {
+  const { phone, google } = authConfig();
   const user = await currentUser();
   return (
     <header className="border-b border-rule bg-ivory/90 backdrop-blur">
@@ -22,7 +23,7 @@ export async function PublicHeader() {
           <Link href="/guide" className="hidden hover:text-maroon-700 sm:inline">Guide</Link>
           <Link href="/ideas" className="hidden hover:text-maroon-700 sm:inline">Ideas</Link>
           <Link href="/vendor" className="hidden hover:text-maroon-700 sm:inline">For vendors</Link>
-          {user ? <Link href="/account" className="hover:text-maroon-700">{user.name?.split(" ")[0] ?? "Account"}</Link> : <Link href="/signin" className="hover:text-maroon-700">Sign in</Link>}
+          {user ? <Link href="/account" className="hover:text-maroon-700">{user.name?.split(" ")[0] ?? "Account"}</Link> : (phone || google) && <Link href="/signin" className="hover:text-maroon-700">Sign in</Link>}
           <Link href="/onboarding" className="btn-primary min-h-9 px-2.5 py-1.5 sm:px-3.5">Start planning</Link>
         </nav>
       </div>
