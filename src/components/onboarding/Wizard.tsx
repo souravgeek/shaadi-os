@@ -153,7 +153,7 @@ export function Wizard({ config, bundle, initialStep }: { config: Config; bundle
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-4 pb-32 pt-6">
+    <main className="onboarding-wizard mx-auto max-w-3xl px-4 pb-32 pt-6">
       <div className="mb-6">
         <div className="flex items-center justify-between text-xs text-muted">
           <span>
@@ -198,7 +198,7 @@ export function Wizard({ config, bundle, initialStep }: { config: Config; bundle
 
       {error && <p role="alert" className="mt-4 rounded-[6px] bg-risk-100 px-3 py-2 text-sm text-risk-600">{error}</p>}
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 backdrop-blur">
+      <div className="onboarding-actions fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 py-3">
           {step > 1 && (
             <button className="btn-secondary" onClick={() => setStep(step - 1)} disabled={saving}>

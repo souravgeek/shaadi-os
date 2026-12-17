@@ -17,7 +17,7 @@ export async function PublicHeader() {
     <header className="border-b border-rule bg-ivory/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
         <Wordmark />
-        <span className="chip border border-line text-muted">Free beta</span>
+        <span className="chip border border-line text-muted max-[360px]:hidden">Free beta</span>
         <nav className="ml-auto flex items-center gap-4 text-sm">
           <Link href="/guide" className="hidden hover:text-maroon-700 sm:inline">Guide</Link>
           <Link href="/ideas" className="hidden hover:text-maroon-700 sm:inline">Ideas</Link>

@@ -103,3 +103,14 @@ table {
 @utility eyebrow {
   @apply text-xs font-medium tracking-wide text-muted;
 }
+
+/* The hosting badge occupies the bottom-right 202 × 64 px. Keep both it and
+   the wizard controls clickable when the centred form reaches that corner. */
+@media (max-width: 72rem) {
+  body:has(> #nl-badge-frame) .onboarding-wizard {
+    padding-bottom: calc(8rem + 64px);
+  }
+  body:has(> #nl-badge-frame) .onboarding-actions {
+    padding-bottom: 64px;
+  }
+}
