@@ -15,7 +15,7 @@ const groups = {
   "Hospitality and logistics": ["menu", "stay", "dayof", "documents"],
 };
 
-export function PermissionsPanel({ initial, demo }: { initial: Policy; demo: boolean }) {
+export function PermissionsPanel({ initial, demo, trial = false }: { initial: Policy; demo: boolean; trial?: boolean }) {
   const [saved, setSaved] = useState(initial);
   const [draft, setDraft] = useState(initial.grants);
   const [role, setRole] = useState<ManagedRole>("primary_contact");
@@ -27,20 +27,20 @@ export function PermissionsPanel({ initial, demo }: { initial: Policy; demo: boo
     .map(c => ({ role: r, cap: c, added: draft[r].includes(c) })));
   const matches = ALL.filter(c => (CAP_LABELS[c] + " " + c).toLowerCase().includes(search.trim().toLowerCase()));
   async function save() {
-    if (demo || !changes.length || busy || !confirm("Apply these changes to every wedding? Members will use the new rules on their next request.")) return;
+    if (demo || !changes.length || busy || !confirm(trial ? "Apply changes to the shared sample weddings?" : "Apply these changes to every wedding? Members will use the new rules on their next request.")) return;
     setBusy(true);
     try {
-      const next = await api<Policy>("/api/admin/permissions", "PUT", { revision: saved.revision, grants: draft });
+      const next = await api<Policy>("/api/admin/permissions", "PUT", { revision: saved.revision, grants: draft }, trial ? { "x-sample-policy": "1" } : {});
       setSaved(next);
       setDraft(next.grants);
-      setMessage("Permissions saved across all weddings.");
+      setMessage(trial ? "Saved for sample weddings only." : "Permissions saved across all weddings.");
     } catch (e) { setMessage((e as Error).message); }
     finally { setBusy(false); }
   }
   return <section className="space-y-5">
     <header>
       <h2 className="font-serif text-3xl">Workspace permissions</h2>
-      <p className="mt-2 max-w-3xl text-sm text-muted">These rules apply to every wedding. Couples assign individual roles in Family and settings. Related permissions change together. Review the full list before saving.</p>
+      <p className="mt-2 max-w-3xl text-sm text-muted">{trial ? "Changes affect only the shared test accounts." : "These rules apply to every wedding."} Couples assign individual roles in Family and settings. Related permissions change together. Review the full list before saving.</p>
     </header>
     {demo && <p className="rounded-xl bg-warn-100 p-4 text-sm">Try the default roles here. Sign in as an administrator to see and save live permissions.</p>}
     <div className="grid items-start gap-5 lg:grid-cols-[260px_1fr]">

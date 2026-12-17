@@ -20,6 +20,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   if (!user) redirect("/signin?next=/account");
   const db = readDB();
   const cfg = authConfig();
+  const username = db.passwords?.find(p => p.userId === user.id)?.username;
   const role = user.roleType;
   const actions = role && portalActions(role);
   const weddings = user.memberships
@@ -31,7 +32,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <main className="mx-auto max-w-3xl space-y-10 px-4 py-12">
         <header>
           <h1 className="font-serif text-4xl">{user.name ? `Hello, ${user.name.split(" ")[0]}` : "Your account"}</h1>
-          <p className="mt-1 text-muted">{[user.phone, user.email].filter(Boolean).join(" · ")}</p>
+          <p className="mt-1 text-muted">{[username, user.phone, user.email].filter(Boolean).join(" · ")}</p>
         </header>
         {family && actions?.joinPlan && !weddings.length && <p className="rounded-[6px] bg-info-100 px-3 py-2 text-sm text-info-600">To join a family's plan, open the personal invite link the couple sent you while signed in. It will appear here.</p>}
         {actions?.vendorApplication && (
@@ -55,6 +56,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <div>
             <h2 className="font-serif text-2xl">Ways to sign in</h2>
             <ul className="mt-3 space-y-2 text-sm">
+              {username && <li>Username · {username}</li>}
               <li>Phone: {user.phone ?? <span className="text-muted">not added</span>}</li>
               <li>Google: {user.googleSub ? user.email ?? "linked" : <span className="text-muted">not linked</span>}</li>
             </ul>

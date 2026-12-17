@@ -11,7 +11,8 @@ import { PublicHeader } from "@/components/shell/PublicHeader";
 import { session } from "@/lib/session";
 import { workspace } from "@/server/page";
 import { audit, mutate, readDB, StoreUnavailable, transaction } from "@/server/store";
-import { authConfig, currentUser } from "@/server/auth";
+import { testAccount } from "@/server/testAccounts";
+import { currentUser } from "@/server/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +20,8 @@ const NAV_KEYS = ["nav.home", "nav.events", "nav.vendors", "nav.guests", "nav.co
 
 export default async function WorkspaceLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { google, phone } = authConfig();
-  const canSignIn = google || phone;
+  const test = await testAccount();
+  const canSignIn = !test;
   const state = await workspace(id).catch(error => {
     if (!(error instanceof StoreUnavailable)) throw error;
     return null;
@@ -66,7 +67,7 @@ export default async function WorkspaceLayout({ children, params }: { children: 
           {!offline && w.isDemo && <DemoPanel weddingId={id} daysToGo={daysToGo} clock={clock} present={present} />}
         </>}
         canSettings={!viewer.readOnly && allows(viewer, "settings")}
-        top={<TopBar canSignIn={canSignIn} account={user ? (user.name ?? "Account") : null} id={id} couple={`${w.coupleNames.bride} & ${w.coupleNames.groom}`} isDemo={!!w.isDemo} daysToGo={daysToGo} lang={lang} readOnly={viewer.readOnly} people={people} viewer={{ name: viewer.name, relation: viewer.relation, roleLabel: ROLE_LABEL[viewer.role] ?? viewer.role, contactId: viewer.contactId, isOwnerView: viewer.via === "owner" }} />}
+        top={<TopBar fixedRole={!!test} canSignIn={canSignIn} account={user ? (user.name ?? "Account") : null} id={id} couple={`${w.coupleNames.bride} & ${w.coupleNames.groom}`} isDemo={!!w.isDemo} daysToGo={daysToGo} lang={lang} readOnly={viewer.readOnly} people={people} viewer={{ name: viewer.name, relation: viewer.relation, roleLabel: ROLE_LABEL[viewer.role] ?? viewer.role, contactId: viewer.contactId, isOwnerView: viewer.via === "owner" }} />}
       >
         {offline && <p role="status" className="mb-4 rounded-lg bg-paper p-3">Storage is temporarily unavailable. You’re viewing sample data. Changes to the plan cannot be saved. <a href={`/w/${id}`} className="underline">Retry</a></p>}
         <PermissionProvider grants={viewer.readOnly ? [] : viewer.permissions ?? []}>{children}</PermissionProvider>

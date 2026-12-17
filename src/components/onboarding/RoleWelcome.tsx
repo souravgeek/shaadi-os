@@ -119,6 +119,7 @@ export function RoleWelcome({ account }: { account: Account | null }) {
       </div>}
       {error && <p role="alert" className="mt-3 text-sm text-risk-600">{error}</p>}
       <button className="btn-primary mt-5 min-h-12 w-full text-base" disabled={busy}>{busy ? "Opening…" : role.action}<Icon name="arrow" /></button>
+      {!account && <p className="mt-4 text-center text-sm text-muted">Already registered? <Link href="/signin" className="font-semibold text-maroon-700 underline underline-offset-4">Sign in</Link></p>}
       <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-muted"><Icon name="lock" className="mt-0.5 shrink-0" />The couple controls access to an existing wedding. Your choice here only sets where you start.</p>
     </form>
     <section className="flex min-w-0 flex-col justify-center overflow-hidden rounded-[24px] px-5 py-7 text-center text-ivory transition-colors duration-500 lg:px-10 lg:py-9" style={{backgroundColor:slide.tone}} aria-roledescription="carousel" aria-label="Explore Taiyaari" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>

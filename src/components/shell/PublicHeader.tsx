@@ -2,7 +2,8 @@ import { portalLabels, portals, type PortalRole } from "@/domain/portals";
 import { selectedPortal } from "@/server/portal";
 import Link from "next/link";
 import { BRAND } from "@/lib/brand";
-import { authConfig, currentUser } from "@/server/auth";
+import { testAccount } from "@/server/testAccounts";
+import { currentUser } from "@/server/auth";
 
 export function Wordmark({ small }: { small?: boolean }) {
   return (
@@ -17,7 +18,7 @@ export async function PublicHeader({ context }: { context?: PortalRole | "admin"
   const selected = await selectedPortal();
   const role = context === "setup" ? (selected === "planner" ? "planner" : "couple") : context ?? selected;
   const focused = context === "setup" || context === "admin" || context === "restricted";
-  const { phone, google } = authConfig();
+  const test = await testAccount();
   const user = await currentUser();
   return (
     <header className="border-b border-rule bg-ivory/90 backdrop-blur">
@@ -25,14 +26,14 @@ export async function PublicHeader({ context }: { context?: PortalRole | "admin"
         <Wordmark />
         <span className="chip border border-line text-muted max-sm:hidden">Free beta</span>
         <nav className="ml-auto flex items-center gap-3 sm:gap-4 text-sm">
-          {!focused && <>
+          {!test && !focused && <>
             <Link href="/guide" className="hidden hover:text-maroon-700 sm:inline">Guide</Link>
             <Link href="/ideas" className="hidden hover:text-maroon-700 sm:inline">Ideas</Link>
-            {user ? <Link href="/account" className="max-w-24 truncate hover:text-maroon-700">Account</Link> : (phone || google) && <Link href="/signin" className="hover:text-maroon-700">Sign in</Link>}
+            {user ? <Link href="/account" className="max-w-24 truncate hover:text-maroon-700">Account</Link> : <Link href="/signin" className="hover:text-maroon-700">Sign in</Link>}
           </>}
-          {role && role !== "admin" && role !== "restricted" && context !== "vendor"
+          {!test && (role && role !== "admin" && role !== "restricted" && context !== "vendor"
             ? <Link href={portals[role]} className="btn-secondary min-h-9 px-2.5 py-1.5 sm:px-3.5">{portalLabels[role]}</Link>
-            : <Link href="/" className="hover:text-maroon-700">{role ? "Switch role" : "Choose role"}</Link>}
+            : <Link href="/" className="hover:text-maroon-700">{role ? "Switch role" : "Choose role"}</Link>)}
         </nav>
       </div>
     </header>

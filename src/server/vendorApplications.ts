@@ -1,3 +1,4 @@
+import { testAccount } from "./testAccounts";
 import { cookies } from "next/headers";
 import { capacityLabel, emptyProfile, validateStage, type Application, type Profile } from "@/domain/vendorApplication";
 import { newKey, sha256 } from "./access";
@@ -10,6 +11,7 @@ type Owner = { userId: string } | { ownerKeyHash: string };
 const COOKIE = "vendor_access";
 
 export async function vendorAccess(create = false) {
+  if ((await testAccount())?.portal === "vendor") return { userId: "trial_vendor" };
   const user = await currentUser();
   if (user) return { userId: user.id };
   const jar = await cookies();

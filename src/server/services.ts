@@ -1129,9 +1129,9 @@ export function addTask(weddingId: string, input: { title: string; category?: st
 export function vendorDashboard(vendorId: string) {
   const db = readDB();
   const vendor = must(db.vendors.find((v) => v.id === vendorId), "Vendor");
-  const weddings = new Map(db.weddings.map((w) => [w.id, w]));
+  const weddings = new Map(db.weddings.filter(w => w.isDemo).map((w) => [w.id, w]));
   const leads = db.leads
-    .filter((l) => l.vendorId === vendorId)
+    .filter((l) => l.vendorId === vendorId && weddings.has(l.weddingId))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map((l) => {
       const w = weddings.get(l.weddingId);
@@ -1139,8 +1139,8 @@ export function vendorDashboard(vendorId: string) {
       const events = db.events.filter((e) => l.eventIds.includes(e.id));
       return { ...l, wedding: w, contact, events, quotes: db.quotes.filter((q) => q.leadId === l.id).map((q) => ({ ...q, totals: quoteTotals(q) })) };
     });
-  const bookings = db.bookings.filter((b) => b.vendorId === vendorId).map((b) => ({ ...b, wedding: weddings.get(b.weddingId), requests: db.paymentRequests.filter((p) => p.bookingId === b.id) }));
-  const payouts = db.paymentRequests.filter((p) => p.vendorId === vendorId && p.payout);
+  const bookings = db.bookings.filter((b) => b.vendorId === vendorId && weddings.has(b.weddingId)).map((b) => ({ ...b, wedding: weddings.get(b.weddingId), requests: db.paymentRequests.filter((p) => p.bookingId === b.id) }));
+  const payouts = db.paymentRequests.filter((p) => p.vendorId === vendorId && weddings.has(p.weddingId) && p.payout);
   const lost = leads.filter((l) => l.status === "lost").length;
   const responded = leads.filter((l) => l.history.some((h) => h.by.startsWith("vendor")));
   const avgResponseMin = responded.length ? Math.round(responded.reduce((s, l) => s + (new Date(l.history.find((h) => h.by.startsWith("vendor"))!.at).getTime() - new Date(l.createdAt).getTime()) / 60000, 0) / responded.length) : undefined;

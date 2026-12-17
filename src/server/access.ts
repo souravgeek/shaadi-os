@@ -1,3 +1,4 @@
+import { testAccount } from "./testAccounts";
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { setClockOffset } from "@/domain/dates";
@@ -90,6 +91,7 @@ export async function hasAdminSession() {
 }
 
 export async function isRealAdmin(): Promise<boolean> {
+  if (await testAccount()) return false;
   if (await hasAdminSession()) return true;
   const allow = (process.env.ADMIN_EMAILS ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
   if (!allow.length) return false;
@@ -104,6 +106,8 @@ export async function isRealAdmin(): Promise<boolean> {
 export const demoAdminAllowed = () => process.env.SHAADI_DEMO_ADMIN !== "off";
 
 export async function adminMode(): Promise<"real" | "demo" | null> {
+  const test = await testAccount();
+  if (test) return test.portal === null ? "demo" : null;
   if (await isRealAdmin()) return "real";
   return demoAdminAllowed() ? "demo" : null;
 }
@@ -122,6 +126,13 @@ export async function viewerFor(wedding: Wedding, contacts: Contact[]): Promise<
 
 async function resolveIdentity(wedding: Wedding, contacts: Contact[]): Promise<Viewer | null> {
   const jar = await cookies();
+  const test = await testAccount();
+  if (test) {
+    if (!isDemoId(wedding.id)) return null;
+    if (!test.portal) return { role: "admin", name: "Sample admin", via: "admin", readOnly: true };
+    const contact = contacts.find(c => roleOf(c) === test.member);
+    return contact ? personFrom(contact, "demo") : null;
+  }
   const persona = jar.get(COOKIE_PERSONA)?.value;
   const owners = contacts.filter((c) => roleOf(c) === "owner");
   if (wedding.isDemo || isDemoId(wedding.id)) {

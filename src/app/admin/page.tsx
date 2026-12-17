@@ -1,3 +1,4 @@
+import { testAccount } from "@/server/testAccounts";
 import { PermissionsPanel } from "@/components/admin/PermissionsPanel";
 import { defaultGrants } from "@/domain/permissions";
 import { rolePolicy } from "@/server/rolePolicy";
@@ -19,6 +20,7 @@ const TABS: [string, string][] = [["overview", "Overview"], ["users", "Users"], 
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ tab?: string; test?: string }> }) {
   await loadDB();
+  const testSession = await testAccount();
   const mode = await adminMode();
   if (!mode) {
     if (!process.env.ADMIN_KEY) notFound();
@@ -39,13 +41,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <h1 className="font-serif text-3xl">Admin console</h1>
             <p className="mt-1 text-sm text-muted">{mode === "demo" ? "Demo admin: sample weddings only. Real couples, feedback contacts and phone numbers are never shown here." : "Signed in as an administrator. Phone numbers stay masked."} Storage: {storeInfo().backend.startsWith("file:") ? "Local file" : storeInfo().backend}{storeInfo().persistent ? "" : " (not persistent: data resets when the server restarts)"}.</p>
           </div>
-          {mode === "demo" ? <AdminLogin /> : await hasAdminSession() && <AdminLogout />}
+          {mode === "demo" ? !testSession && <AdminLogin /> : await hasAdminSession() && <AdminLogout />}
         </header>
         <nav className="flex flex-wrap gap-1.5" aria-label="Admin sections">
           {TABS.map(([k, l]) => <Link key={k} href={`/admin?tab=${k}`} className={cx("chip border px-3 py-1.5", tab === k ? "border-ink bg-ink text-ivory" : "border-line")}>{l}</Link>)}
         </nav>
 
-        {tab === "permissions" && <PermissionsPanel key={mode} demo={mode === "demo"} initial={mode === "real" ? rolePolicy() : { revision: 0, grants: defaultGrants() }} />}
+        {tab === "permissions" && <PermissionsPanel key={mode} trial={!!testSession} demo={mode === "demo" && !testSession} initial={mode === "real" || testSession ? rolePolicy() : { revision: 0, grants: defaultGrants() }} />}
         {tab === "overview" && (
           <div className="space-y-8">
             <section className="grid grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-4">

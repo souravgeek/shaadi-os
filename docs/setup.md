@@ -129,3 +129,9 @@ The public entry point is `/onboarding`. Signed-in users see the same role tour 
 Open `/admin?tab=permissions` and authenticate with a strong server-only `ADMIN_KEY` or an allowlisted, verified Google account configured through `ADMIN_EMAILS`. Admin key sessions use signed cookies valid for 12 hours. Rotating the key invalidates them. Demo admins can explore an unsaved copy of the defaults.
 
 The panel controls primary contact, family collaborator and coordinator permissions across all weddings. Owners retain setup and deletion rights, support has read-only workspace access and vendor applications do not grant membership. Payment approval and checkout remain restricted to owners and primary contacts. Changes include dependent permissions, so review the pending list before saving. Each save checks the revision and writes an audit entry. New requests use the latest policy. Reload an already-open workspace to refresh its navigation. A role reset takes effect after saving.
+
+### Password sign-in and sample accounts
+
+Users can register at `/signin` with a username and a 12–128 character password. The server stores a salted scrypt hash separately from exported profiles. New users finish consent and choose a portal. Returning users go directly to their saved portal. Password recovery is unavailable.
+
+The optional server-only `SHAADI_TEST_KEY` enables six signed test identities. Use a random secret of at least 32 bytes. Rotating or removing it invalidates test credentials and sessions after redeployment. Test sessions last eight hours. They share the `trial_v1` Supabase document. Local tests use a separate directory under `SHAADI_DATA_DIR` or an in-memory store. Test administrators can change permissions only in a verified test transaction. Keep the key and generated passwords outside the repository.

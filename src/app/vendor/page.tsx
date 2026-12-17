@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { testAccount } from "@/server/testAccounts";
 import Link from "next/link";
 import { categoryById, cityLabel, VENDOR_CATEGORIES } from "@/domain/config";
 import { Icon } from "@/components/Icon";
@@ -13,6 +15,10 @@ export default async function VendorPicker({ searchParams }: { searchParams: Pro
   const { q, c } = await searchParams;
   await loadDB();
   const db = readDB();
+  if ((await testAccount())?.portal === "vendor") {
+    const booking = db.bookings.find(b => b.weddingId === "wed_demo_hindu");
+    if (booking) redirect("/vendor/" + booking.vendorId);
+  }
   const application = myApplication(await vendorAccess());
   const demoLeads = db.leads.filter((l) => l.weddingId.startsWith("wed_demo"));
   const leadCount = (id: string) => demoLeads.filter((l) => l.vendorId === id).length;

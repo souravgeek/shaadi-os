@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { testAccount } from "@/server/testAccounts";
 import { notFound } from "next/navigation";
 import { NotFound, vendorDashboard } from "@/server/services";
 import { categoryById, cityLabel, MARKETPLACE } from "@/domain/config";
@@ -39,6 +41,7 @@ export default async function VendorPortal({ params }: { params: Promise<{ vendo
     <>
     <PublicHeader context="vendor" />
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
+      {(await testAccount())?.portal === "vendor" && <Link href="/vendor/onboarding" className="btn-secondary mb-3">Manage my listing</Link>}
       <p className="rounded-[6px] border border-warn-600/30 bg-warn-100 px-3 py-2 text-sm text-warn-600">Sample vendor portal in test mode: no payout will happen. Amounts below are simulated and every statement is marked TEST.</p>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>

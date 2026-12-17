@@ -1,10 +1,15 @@
+import { redirect } from "next/navigation";
+import { testAccount } from "@/server/testAccounts";
+import { portals } from "@/domain/portals";
 import Link from "next/link";
 import { RoleWelcome } from "@/components/onboarding/RoleWelcome";
 import { Wordmark } from "@/components/shell/PublicHeader";
-import { authConfig, currentUser, hasSessionCookie } from "@/server/auth";
+import { currentUser, hasSessionCookie } from "@/server/auth";
 import { loadDB } from "@/server/store";
 
 export default async function Onboarding() {
+  const test = await testAccount();
+  if (test) redirect(test.portal ? portals[test.portal] : "/admin");
   if (!(await hasSessionCookie())) return <WelcomeScreen account={null} />;
   await loadDB();
   const user = await currentUser();
@@ -14,11 +19,10 @@ export default async function Onboarding() {
 }
 
 function WelcomeScreen({ account }: React.ComponentProps<typeof RoleWelcome>) {
-  const { phone, google } = authConfig();
   return <>
     <header className="mx-auto flex max-w-6xl items-center justify-between px-4 pt-6 text-sm">
       <Wordmark />
-      <nav className="flex gap-3"><Link href="/explore">Explore</Link>{account ? <Link href="/account">My account</Link> : (phone || google) && <Link href="/signin" className="text-maroon-700">Sign in</Link>}</nav>
+      <nav className="flex items-center gap-3"><Link href="/explore">Explore</Link>{account ? <Link href="/account">My account</Link> : <Link href="/signin" className="btn-secondary min-h-9 px-3 py-1.5">Sign in</Link>}</nav>
     </header>
     <RoleWelcome account={account} />
   </>;

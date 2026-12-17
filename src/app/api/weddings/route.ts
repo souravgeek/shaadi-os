@@ -1,3 +1,4 @@
+import { testAccount } from "@/server/testAccounts";
 import { selectedPortal } from "@/server/portal";
 import { portalActions } from "@/domain/portals";
 import { adminMode, newKey, rememberKey, sha256 } from "@/server/access";
@@ -13,6 +14,7 @@ export const GET = handle(async () => {
 // Creating a wedding makes this device its owner: a random key goes into an http-only cookie
 // and only its hash is stored.
 export const POST = handle(async (req) => {
+  if (await testAccount()) throw new Forbidden("Use a sample wedding in your test portal.");
   const role = await selectedPortal();
   if (role && !portalActions(role).createPlan) throw new Forbidden("Switch to the couple or planner portal to create a wedding.");
   rateLimit(`create:${req.headers.get("x-forwarded-for") ?? "local"}`, 10, 3_600_000);

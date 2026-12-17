@@ -2,7 +2,7 @@ import type { DB } from "./store";
 
 // Use the Data API over HTTPS so serverless functions need no Postgres sockets.
 // Never pass these headers, connection settings or response bodies to clients.
-export function supabaseStore() {
+export function supabaseStore(key: "db" | "trial_v1" = "db") {
   const url = process.env.SUPABASE_URL?.trim().replace(/\/$/, "");
   const secret = process.env.SUPABASE_SECRET_KEY?.trim();
   if (!url || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) || !secret?.startsWith("sb_secret_")) {
@@ -33,7 +33,7 @@ export function supabaseStore() {
 
   return {
     async load(): Promise<{ doc: DB; version: string } | null> {
-      const [row] = await request("GET", "key=eq.db&select=doc,version");
+      const [row] = await request("GET", `key=eq.${key}&select=doc,version`);
       if (!row) return null;
       if (!Array.isArray(row.doc?.weddings) || !Array.isArray(row.doc?.events)) {
         throw new Error("Invalid Supabase wedding document");
@@ -42,8 +42,8 @@ export function supabaseStore() {
     },
     async save(doc: DB, previous: string | null): Promise<string | null> {
       const [row] = previous === null
-        ? await request("POST", "select=version", { key: "db", doc, version: 1 })
-        : await request("PATCH", `key=eq.db&version=eq.${previous}&select=version`, {
+        ? await request("POST", "select=version", { key, doc, version: 1 })
+        : await request("PATCH", `key=eq.${key}&version=eq.${previous}&select=version`, {
             doc, version: Number(previous) + 1, updated_at: new Date().toISOString(),
           });
       return row ? String(row.version) : null;

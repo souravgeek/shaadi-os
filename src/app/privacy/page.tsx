@@ -9,6 +9,7 @@ export default function Privacy() {
         <h1 className="font-serif text-4xl">Privacy and terms, in plain language</h1>
         <p className="rounded-[6px] bg-warn-100 px-3 py-2 text-sm text-warn-600">Draft for the beta. It has not yet been reviewed by a lawyer, and a grievance officer has not yet been named.</p>
         <h2 className="font-serif text-2xl">What we keep</h2>
+        <p>For username sign-in, we store your username and a salted password hash. You can delete these with your account.</p>
         <p>Your wedding plan: names, cities, dates, events, budget, the family members you add, and your guest list with phone numbers if you enter them. We use guest phone numbers only to help you reach your own guests. We never sell data and never show it to vendors unless you press "Share my contact" for a specific enquiry.</p>
         <h2 className="font-serif text-2xl">Access</h2>
         <p>A wedding you create is private to the device you created it on and to the family members you send personal invite links to. The two sample weddings are public and shared by everyone.</p>

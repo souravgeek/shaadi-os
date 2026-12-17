@@ -1,3 +1,5 @@
+import { emptyProfile } from "@/domain/vendorApplication";
+import { testAccount } from "./testAccounts";
 import type { Policy } from "@/domain/permissions";
 import type { ApplicationRecord } from "./vendorApplications";
 import type { HubState } from "@/domain/communications";
@@ -98,6 +100,7 @@ export interface DB {
   listings: ListingRecord[];
   feedback: FeedbackItem[];
   analytics: AnalyticsEvent[];
+  passwords?: { username: string; userId: string; salt: string; hash: string }[];
   users: User[];
   otps: OtpChallenge[];
 }
@@ -139,6 +142,7 @@ export function emptyDB(): DB {
     listings: [],
     feedback: [],
     analytics: [],
+    passwords: [],
     users: [],
     otps: [],
   };
@@ -319,8 +323,9 @@ export function storeInfo() {
 }
 
 // ---------------------------------------------------------------- request lifecycle
-interface Ctx { db: DB; version: string | null; dirty: boolean }
+interface Ctx { trial: boolean; db: DB; version: string | null; dirty: boolean }
 const als = new AsyncLocalStorage<Ctx>();
+export function isTrialTransaction() { return als.getStore()?.trial === true; }
 /** Latest copy this instance has seen. Pages read it; nothing writes to it directly. */
 let snapshot: Loaded | null = null;
 
@@ -355,12 +360,53 @@ export function sampleForRender() {
   return renderState().sample ??= buildSeedDB(emptyDB());
 }
 
-async function loadOrSeed(): Promise<Loaded> {
-  const b = backend();
+// Keep test writes in a different document, including on the production domain.
+// Never put a trial document into the process-wide production snapshot.
+let trialBackend: Backend | undefined;
+async function requestBackend() {
+  if (!(await testAccount())) return backend();
+  if (trialBackend) return trialBackend;
+  if (backend().name !== "supabase") return trialBackend = process.env.SHAADI_DATA_DIR
+    ? fileBackend(path.join(process.env.SHAADI_DATA_DIR, "trial")) : memoryBackend();
+  const store = supabaseStore("trial_v1");
+  return trialBackend = {
+    name: "trial",
+    async load() {
+      const row = await store.load();
+      return row && { db: normalise(row.doc), version: row.version };
+    },
+    save: (doc, prev) => store.save(doc, prev),
+  };
+}
+
+function seedTrial(db: DB) {
+  const venue = db.vendors.find(v => v.id === db.bookings[0]?.vendorId);
+  db.vendorApplications.push({
+    id: newId("app"), userId: "trial_vendor", status: "approved", revision: 1, submittedAt: nowISO(), feedback: "",
+    profile: { ...emptyProfile(), business: venue?.name ?? "Gulmohar Gardens", category: "venue", city: "jaipur",
+      pincode: "302001", capacity: "450", specialties: ["Indoor hall", "Outdoor lawn"], blockedDates: venue?.blockedDates.slice(0, 5) ?? [],
+      contact: "Neha Sharma", phone: "+919000000000", email: "venue@example.invalid",
+      about: "A garden courtyard and indoor hall for mehendi, sangeet and evening receptions in Jaipur.",
+      packages: [{ name: "Garden reception", price: "350000", includes: "Lawn, mandap, seating and lighting for 300 guests." }] },
+  });
+  for (const w of db.weddings) {
+    const weddingId = w.id;
+    db.communications.push({ weddingId, reports: [], lastRun: {}, schedule: { enabled: ["schedule"], hour: 10 } });
+    for (const [index, name] of ["onboarding_started", "onboarding_completed", "guests_imported", "lead_shared", "rsvp_received"].entries()) {
+      const at = new Date(Date.now() - (6 - index) * 3600000).toISOString();
+      db.analytics.push({ id: newId("ae"), name, at, weddingId, demo: true, props: {} });
+      db.audit.push({ id: newId("au"), actor: "owner", action: name, entity: "wedding", entityId: weddingId, weddingId, at });
+    }
+  }
+  db.feedback.push({ id: newId("fb"), type: "idea", area: "Guests", message: "Group arrivals by train so we can plan station pickups.", weddingId: "wed_demo_hindu", status: "under_review", votes: 8, public: true, createdAt: nowISO() });
+}
+
+async function loadOrSeed(b: Backend): Promise<Loaded> {
   for (let i = 0; i < 3; i++) {
     const got = await readBackend(b);
     if (got) return got;
     const seeded = buildSeedDB(emptyDB());
+    if (b === trialBackend) seedTrial(seeded);
     const v = await b.save(seeded, null);
     if (v !== null) return { db: seeded, version: v };
   }
@@ -374,13 +420,14 @@ export async function ensureLoaded() {
 
 /** Load the latest data for a page render. Refreshes the shared demo weddings once a week. */
 export async function loadDB(): Promise<DB> {
-  let got = await loadOrSeed();
+  const b = await requestBackend();
+  let got = await loadOrSeed(b);
   const age = got.db.seededAt ? (Date.now() - new Date(got.db.seededAt).getTime()) / 86_400_000 : Infinity;
   if (age > DEMO_MAX_AGE_DAYS) {
     await transaction(() => mutate((db) => refreshDemo(db)));
-    got = await loadOrSeed();
+    got = await loadOrSeed(b);
   }
-  snapshot = got;
+  if (b !== trialBackend) snapshot = got;
   renderState().loaded = got.db;
   return got.db;
 }
@@ -390,18 +437,18 @@ export async function loadDB(): Promise<DB> {
  * write conflict the whole function runs again on fresh data, so fn must be repeatable.
  */
 export async function transaction<T>(fn: () => T | Promise<T>): Promise<T> {
-  const b = backend();
+  const b = await requestBackend();
   for (let attempt = 0; attempt < 5; attempt++) {
-    const got = await loadOrSeed();
-    const ctx: Ctx = { db: got.db, version: got.version, dirty: false };
+    const got = await loadOrSeed(b);
+    const ctx: Ctx = { trial: b === trialBackend, db: got.db, version: got.version, dirty: false };
     const out = await als.run(ctx, fn);
     if (!ctx.dirty) {
-      snapshot = got;
+      if (b !== trialBackend) snapshot = got;
       return out;
     }
     const v = await b.save(ctx.db, ctx.version);
     if (v !== null) {
-      snapshot = { db: ctx.db, version: v };
+      if (b !== trialBackend) snapshot = { db: ctx.db, version: v };
       return out;
     }
     await new Promise((r) => setTimeout(r, 40 * (attempt + 1) + Math.random() * 60));

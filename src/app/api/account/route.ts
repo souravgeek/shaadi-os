@@ -38,6 +38,7 @@ export const DELETE = handle(async () => {
   }
   mutate((d) => {
     d.vendorApplications = d.vendorApplications.filter(a => a.userId !== u.id);
+    d.passwords = d.passwords?.filter(p => p.userId !== u.id);
     d.users = d.users.filter((x) => x.id !== u.id);
     track(d, "account_deleted", {});
   });

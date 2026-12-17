@@ -1,3 +1,6 @@
+import { TrialBar } from "@/components/account/PasswordForm";
+import { testAccount } from "@/server/testAccounts";
+import { portals } from "@/domain/portals";
 import type { Metadata, Viewport } from "next";
 import { Figtree, Fraunces, Noto_Serif_Devanagari } from "next/font/google";
 import "./globals.css";
@@ -17,10 +20,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#faf6ef", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const test = await testAccount();
   const { lang } = await session();
   return (
     <html lang={lang} className={`${figtree.variable} ${fraunces.variable} ${deva.variable}`}>
       <body className="min-h-screen font-sans antialiased">
+        {test && <TrialBar label={test.label} href={test.portal ? portals[test.portal] : "/admin"} />}
         {children}
         <FeedbackTab />
       </body>

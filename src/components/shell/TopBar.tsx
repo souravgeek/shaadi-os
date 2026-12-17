@@ -13,7 +13,7 @@ export function setCookie(k: string, v: string, days = 365) {
   document.cookie = `${k}=${encodeURIComponent(v)}; path=/; max-age=${days * 86400}; samesite=lax`;
 }
 
-export function TopBar({ id, couple, isDemo, daysToGo, viewer, people, lang, readOnly, account, canSignIn }: { canSignIn: boolean; id: string; couple: string; isDemo: boolean; daysToGo?: number; viewer: { name: string; relation?: string; roleLabel: string; contactId?: string; isOwnerView: boolean }; people: Person[]; lang: string; readOnly: boolean; account: string | null }) {
+export function TopBar({ id, couple, isDemo, daysToGo, viewer, people, lang, readOnly, account, canSignIn, fixedRole }: { fixedRole: boolean; canSignIn: boolean; id: string; couple: string; isDemo: boolean; daysToGo?: number; viewer: { name: string; relation?: string; roleLabel: string; contactId?: string; isOwnerView: boolean }; people: Person[]; lang: string; readOnly: boolean; account: string | null }) {
   const router = useRouter();
   const path = usePathname();
   const [menu, setMenu] = useState(false);
@@ -27,7 +27,7 @@ export function TopBar({ id, couple, isDemo, daysToGo, viewer, people, lang, rea
     router.refresh();
   };
   const initials = viewer.name.split(" ").map((x) => x[0]).slice(0, 2).join("");
-  const canSwitch = isDemo || viewer.isOwnerView;
+  const canSwitch = !fixedRole && (isDemo || viewer.isOwnerView);
   const others = people.filter((p) => p.role !== "owner" || isDemo);
   return (
     <header className="sticky top-0 z-30 border-b border-rule bg-ivory/95 backdrop-blur">

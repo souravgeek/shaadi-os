@@ -31,7 +31,7 @@ function secret() {
   return process.env.SHAADI_SECRET || readDB().secret || "dev-only-secret";
 }
 const hmac = (s: string) => crypto.createHmac("sha256", secret()).update(s).digest("base64url");
-const safeEq = (a: string, b: string) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+const safeEq = (a: string, b: string) => Buffer.byteLength(a) === Buffer.byteLength(b) && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 // ---------------------------------------------------------------- sessions
 export async function hasSessionCookie() {
