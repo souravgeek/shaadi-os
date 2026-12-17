@@ -32,7 +32,7 @@ export default async function VendorPicker({ searchParams }: { searchParams: Pro
   );
   return (
     <>
-      <PublicHeader />
+      <PublicHeader context="vendor" />
       <main className="mx-auto max-w-3xl px-4 py-8">
         <section className="rounded-[18px] bg-maroon-700 p-6 text-ivory sm:p-9">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-marigold-100"><Icon name="flower" size={19} /> Vendor portal</div>

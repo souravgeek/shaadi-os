@@ -22,7 +22,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const mode = await adminMode();
   if (!mode) {
     if (!process.env.ADMIN_KEY) notFound();
-    return <><PublicHeader /><main className="mx-auto max-w-lg space-y-5 px-4 py-16">
+    return <><PublicHeader context="admin" /><main className="mx-auto max-w-lg space-y-5 px-4 py-16">
       <h1 className="font-serif text-3xl">Administrator sign-in</h1>
       <AdminLogin />
     </main></>;
@@ -32,7 +32,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const delta = (now: number, prev: number) => (prev ? `${now >= prev ? "+" : ""}${Math.round(((now - prev) / prev) * 100)}% vs previous 30 days` : now ? "new this period" : "");
   return (
     <>
-      <PublicHeader />
+      <PublicHeader context="admin" />
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
         <header className="flex flex-wrap items-end justify-between gap-3 border-b border-rule pb-4">
           <div className="min-w-0 [overflow-wrap:anywhere]">

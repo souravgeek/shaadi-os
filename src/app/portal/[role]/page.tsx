@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { selectedPortal } from "@/server/portal";
+import { notFound, redirect } from "next/navigation";
 import { Icon } from "@/components/Icon";
 import { JoinWedding } from "@/components/onboarding/JoinWedding";
 import { Wordmark } from "@/components/shell/PublicHeader";
 import { ROLE_LABEL, visibleSections } from "@/domain/permissions";
-import { inPortal, portals } from "@/domain/portals";
+import { inPortal, portalActions, portals } from "@/domain/portals";
 import { fmtDate } from "@/lib/format";
 import { readKeys, viewerFor } from "@/server/access";
 import { authConfig, currentUser, hasSessionCookie } from "@/server/auth";
@@ -38,6 +39,9 @@ async function accessiblePlans(role: keyof typeof copy) {
 export default async function Portal({ params }: { params: Promise<{ role: string }> }) {
   const { role } = await params;
   if (role !== "couple" && role !== "family" && role !== "planner") notFound();
+  const selected = await selectedPortal();
+  if (selected && selected !== role) redirect("/");
+  const actions = portalActions(role);
   const [label, title, subtitle, icon, color] = copy[role];
   const plans = await accessiblePlans(role);
   const { phone, google } = authConfig();
@@ -54,10 +58,10 @@ export default async function Portal({ params }: { params: Promise<{ role: strin
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-marigold-100"><Icon name={icon} />{label}</p>
         <h1 className="mt-5 font-serif text-4xl sm:text-5xl">{title}</h1>
         <p className="mt-3 max-w-lg text-ivory/90">{subtitle}</p>
-        {role !== "family" && <Link href="/onboarding/new" className="btn-secondary mt-6"><Icon name="plus" />{role === "planner" ? "Create a client plan" : "Start a wedding plan"}</Link>}
+        {actions.createPlan && <Link href="/onboarding/new" className="btn-secondary mt-6"><Icon name="plus" />{role === "planner" ? "Create a client plan" : "Start a wedding plan"}</Link>}
       </section>
       <div className="mt-6 grid items-start gap-6 md:grid-cols-[1.3fr_1fr]">
-        {role !== "couple" && <div className={plans.length ? "md:order-last" : ""}><JoinWedding /></div>}
+        {actions.joinPlan && <div className={plans.length ? "md:order-last" : ""}><JoinWedding /></div>}
         {plans.length > 0 && <section className="min-w-0 space-y-4">
           {plans.map(plan => <article key={plan.id} className="rounded-2xl border border-line bg-paper p-5">
             <p className="text-sm text-muted">{plan.role === "owner" ? "Plan owner" : ROLE_LABEL[plan.role]} · {plan.date ? fmtDate(plan.date) : "Date to be decided"}</p>

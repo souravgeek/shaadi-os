@@ -94,6 +94,7 @@ export function RoleWelcome({ account }: { account: Account | null }) {
         const saved = await api<{ redirect: string }>("/api/auth/consent", "POST", { name, terms, adult, productEmails: emails, roleType: who });
         destination = saved.redirect;
       }
+      document.cookie = `portal=${who}; Path=/; SameSite=Lax`;
       window.location.assign(destination);
     } catch (err) { setError((err as Error).message); setBusy(false); }
   }

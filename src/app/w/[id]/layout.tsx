@@ -11,7 +11,7 @@ import { PublicHeader } from "@/components/shell/PublicHeader";
 import { session } from "@/lib/session";
 import { workspace } from "@/server/page";
 import { audit, mutate, readDB, StoreUnavailable, transaction } from "@/server/store";
-import { currentUser } from "@/server/auth";
+import { authConfig, currentUser } from "@/server/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +19,8 @@ const NAV_KEYS = ["nav.home", "nav.events", "nav.vendors", "nav.guests", "nav.co
 
 export default async function WorkspaceLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const { google, phone } = authConfig();
+  const canSignIn = google || phone;
   const state = await workspace(id).catch(error => {
     if (!(error instanceof StoreUnavailable)) throw error;
     return null;
@@ -35,11 +37,11 @@ export default async function WorkspaceLayout({ children, params }: { children: 
   if (!viewer) {
     return (
       <>
-        <PublicHeader />
+        <PublicHeader context="restricted" />
         <main className="mx-auto max-w-lg px-4 py-20 text-center">
           <h1 className="font-serif text-3xl">This wedding is private</h1>
-          <p className="mt-3 text-muted">Only the couple and family members they invite can open it. If it's yours, sign in with the phone or Google account you used. If you're family, ask them for your personal invite link.</p>
-          <div className="mt-6 flex justify-center gap-2"><Link href={`/signin?next=/w/${id}`} className="btn-primary">Sign in</Link><Link href="/" className="btn-secondary">Home page</Link></div>
+          <p className="mt-3 text-muted">Only the couple and family members they invite can open it. Use the device where you created the plan. If you're family, ask them for your personal invite link.</p>
+          <div className="mt-6 flex justify-center gap-2">{canSignIn && <Link href={`/signin?next=/w/${id}`} className="btn-primary">Sign in</Link>}<Link href="/" className="btn-secondary">Home page</Link></div>
         </main>
       </>
     );
@@ -64,7 +66,7 @@ export default async function WorkspaceLayout({ children, params }: { children: 
           {!offline && w.isDemo && <DemoPanel weddingId={id} daysToGo={daysToGo} clock={clock} present={present} />}
         </>}
         canSettings={!viewer.readOnly && allows(viewer, "settings")}
-        top={<TopBar account={user ? (user.name ?? "Account") : null} id={id} couple={`${w.coupleNames.bride} & ${w.coupleNames.groom}`} isDemo={!!w.isDemo} daysToGo={daysToGo} lang={lang} readOnly={viewer.readOnly} people={people} viewer={{ name: viewer.name, relation: viewer.relation, roleLabel: ROLE_LABEL[viewer.role] ?? viewer.role, contactId: viewer.contactId, isOwnerView: viewer.via === "owner" }} />}
+        top={<TopBar canSignIn={canSignIn} account={user ? (user.name ?? "Account") : null} id={id} couple={`${w.coupleNames.bride} & ${w.coupleNames.groom}`} isDemo={!!w.isDemo} daysToGo={daysToGo} lang={lang} readOnly={viewer.readOnly} people={people} viewer={{ name: viewer.name, relation: viewer.relation, roleLabel: ROLE_LABEL[viewer.role] ?? viewer.role, contactId: viewer.contactId, isOwnerView: viewer.via === "owner" }} />}
       >
         {offline && <p role="status" className="mb-4 rounded-lg bg-paper p-3">Storage is temporarily unavailable. You’re viewing sample data. Changes to the plan cannot be saved. <a href={`/w/${id}`} className="underline">Retry</a></p>}
         <PermissionProvider grants={viewer.readOnly ? [] : viewer.permissions ?? []}>{children}</PermissionProvider>

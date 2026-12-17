@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { inPortal, invitationPath, portals } from "../src/domain/portals";
+import { inPortal, invitationPath, portalActions, portals } from "../src/domain/portals";
 
 describe("portal routing", () => {
   it("has a distinct destination for every selection", () => {
     expect(new Set(Object.values(portals)).size).toBe(4);
+  });
+  it("keeps setup, invitation and supplier actions separate", () => {
+    expect(portalActions("couple")).toEqual({ createPlan: true, joinPlan: false, vendorApplication: false });
+    expect(portalActions("planner")).toEqual({ createPlan: true, joinPlan: true, vendorApplication: false });
+    expect(portalActions("family")).toEqual({ createPlan: false, joinPlan: true, vendorApplication: false });
+    expect(portalActions("vendor")).toEqual({ createPlan: false, joinPlan: false, vendorApplication: true });
   });
   it("groups plans by actual membership", () => {
     const roles = ["owner", "coordinator", "family", "primary_contact"] as const;

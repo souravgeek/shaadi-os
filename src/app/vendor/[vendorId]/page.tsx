@@ -37,7 +37,7 @@ export default async function VendorPortal({ params }: { params: Promise<{ vendo
 
   return (
     <>
-    <PublicHeader />
+    <PublicHeader context="vendor" />
     <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
       <p className="rounded-[6px] border border-warn-600/30 bg-warn-100 px-3 py-2 text-sm text-warn-600">Sample vendor portal in test mode: no payout will happen. Amounts below are simulated and every statement is marked TEST.</p>
       <header className="flex flex-wrap items-end justify-between gap-3">

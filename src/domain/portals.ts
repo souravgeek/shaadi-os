@@ -25,3 +25,15 @@ export function invitationPath(input: string, origin: string) {
   } catch { /* Invalid URL */ }
   return null;
 }
+
+// Portal selection scopes navigation and entry points only. Private records
+// always require separate wedding membership or vendor ownership checks.
+export const portalLabels = { couple: "Couple portal", planner: "Planner portal", vendor: "Vendor portal", family: "Family portal" } as const;
+
+export function portalActions(role: PortalRole) {
+  return {
+    createPlan: role === "couple" || role === "planner",
+    joinPlan: role === "family" || role === "planner",
+    vendorApplication: role === "vendor",
+  };
+}

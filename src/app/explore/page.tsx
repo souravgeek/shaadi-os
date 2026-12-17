@@ -37,7 +37,7 @@ export default async function Landing() {
             <h1 className="mt-5 text-balance font-serif text-[clamp(2.9rem,6vw,5rem)] leading-[1.04] tracking-tight">{BRAND.heroLine}</h1>
             <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted">From the first guest list to the last dance, plan your events, budget, vendors and rooms together with your family.</p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/onboarding" className="btn-primary min-h-12 px-5 text-base">Start planning <Icon name="arrow" /></Link>
+              <Link href="/onboarding" className="btn-primary min-h-12 px-5 text-base">Choose your role <Icon name="arrow" /></Link>
               <Link href="/w/wed_demo_hindu" className="btn-secondary min-h-12 px-5 text-base">See a sample wedding</Link>
             </div>
             <p className="mt-4 text-sm text-muted">Free during beta. Explore without signing up.</p>

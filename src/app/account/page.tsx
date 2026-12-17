@@ -1,3 +1,4 @@
+import { inPortal, portalActions } from "@/domain/portals";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AccountActions } from "@/components/account/AccountPanels";
@@ -19,9 +20,11 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   if (!user) redirect("/signin?next=/account");
   const db = readDB();
   const cfg = authConfig();
+  const role = user.roleType;
+  const actions = role && portalActions(role);
   const weddings = user.memberships
-    .map((m) => ({ m, w: db.weddings.find((x) => x.id === m.weddingId), c: db.contacts.find((x) => x.id === m.contactId) }))
-    .filter((x) => x.w);
+    .map((m) => ({ m, w: db.weddings.find((x) => x.id === m.weddingId), c: db.contacts.find((x) => x.id === m.contactId && x.weddingId === m.weddingId) }))
+    .filter(({ m, w, c }) => w && (m.kind === "owner" || c) && (!role || inPortal(role, m.kind === "owner" ? "owner" : roleOf(c!))));
   return (
     <>
       <PublicHeader />
@@ -30,24 +33,24 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <h1 className="font-serif text-4xl">{user.name ? `Hello, ${user.name.split(" ")[0]}` : "Your account"}</h1>
           <p className="mt-1 text-muted">{[user.phone, user.email].filter(Boolean).join(" · ")}</p>
         </header>
-        {family && !weddings.length && <p className="rounded-[6px] bg-info-100 px-3 py-2 text-sm text-info-600">To join a family's plan, open the personal invite link the couple sent you while signed in. It will appear here.</p>}
-        {(user.roleType === "vendor" || db.vendorApplications.some(a => a.userId === user.id)) && (
+        {family && actions?.joinPlan && !weddings.length && <p className="rounded-[6px] bg-info-100 px-3 py-2 text-sm text-info-600">To join a family's plan, open the personal invite link the couple sent you while signed in. It will appear here.</p>}
+        {actions?.vendorApplication && (
           <Link className="btn-secondary" href="/vendor/onboarding">My vendor application</Link>
         )}
-        <section>
-          <div className="flex items-baseline justify-between"><h2 className="font-serif text-2xl">My weddings</h2><Link className="btn-secondary min-h-9" href="/onboarding/new">Create new</Link></div>
+        {!actions?.vendorApplication && <section>
+          <div className="flex items-baseline justify-between"><h2 className="font-serif text-2xl">My weddings</h2>{actions?.createPlan && <Link className="btn-secondary min-h-9" href="/onboarding/new">Create new</Link>}</div>
           <ul className="mt-3 divide-y divide-rule border-y border-rule">
             {weddings.map(({ m, w, c }) => (
               <li key={m.weddingId}>
-                <Link href={w!.onboardingStep >= 10 ? `/w/${w!.id}` : `/onboarding/${w!.id}?step=${w!.onboardingStep}`} className="flex flex-wrap items-baseline gap-3 py-3 hover:bg-rule/40">
+                <Link href={m.kind !== "owner" || w!.onboardingStep >= 10 ? `/w/${w!.id}` : `/onboarding/${w!.id}?step=${w!.onboardingStep}`} className="flex flex-wrap items-baseline gap-3 py-3 hover:bg-rule/40">
                   <span className="font-serif text-lg">{w!.coupleNames.bride} &amp; {w!.coupleNames.groom}</span>
-                  <span className="text-sm text-muted">{cityLabel(w!.weddingCity)} · {w!.mainDate ? fmtDate(w!.mainDate) : "date not set"} · {m.kind === "owner" ? "Couple" : c ? ROLE_LABEL[roleOf(c)] : "Member"}{w!.onboardingStep < 10 ? ` · setup step ${w!.onboardingStep} of 9` : ""}</span>
+                  <span className="text-sm text-muted">{cityLabel(w!.weddingCity)} · {w!.mainDate ? fmtDate(w!.mainDate) : "date not set"} · {m.kind === "owner" ? "Couple" : c ? ROLE_LABEL[roleOf(c)] : "Member"}{m.kind === "owner" && w!.onboardingStep < 10 ? ` · setup step ${w!.onboardingStep} of 9` : ""}</span>
                 </Link>
               </li>
             ))}
-            {!weddings.length && <li className="py-3 text-sm text-muted">No weddings yet. Start one, or open a family member's invite link.</li>}
+            {!weddings.length && <li className="py-3 text-sm text-muted">No weddings in this portal yet.</li>}
           </ul>
-        </section>
+        </section>}
         <section className="grid gap-8 md:grid-cols-2">
           <div>
             <h2 className="font-serif text-2xl">Ways to sign in</h2>
@@ -55,7 +58,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               <li>Phone: {user.phone ?? <span className="text-muted">not added</span>}</li>
               <li>Google: {user.googleSub ? user.email ?? "linked" : <span className="text-muted">not linked</span>}</li>
             </ul>
-            {!user.phone && <div className="mt-4"><PhoneSignIn enabled={cfg.phone} label="Add my phone" next="/account" /></div>}
+            {!user.phone && cfg.phone && <div className="mt-4"><PhoneSignIn enabled={cfg.phone} label="Add my phone" next="/account" /></div>}
             {!user.googleSub && cfg.google && <a className="btn-secondary mt-4" href="/api/auth/google/start?next=/account">Link Google</a>}
           </div>
           <AccountActions name={user.name ?? ""} productEmails={!!user.productEmails} />
