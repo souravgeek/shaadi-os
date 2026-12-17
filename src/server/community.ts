@@ -179,7 +179,7 @@ export function adminOverview(mode: "real" | "demo", sinceDays = 30) {
     disputes: payments.filter((p) => p.status === "disputed").map((p) => ({ ...p, vendorName: db.vendors.find((v) => v.id === p.vendorId)?.name, couple: couple(p.weddingId) })),
     payments: payments.slice(-40).reverse().map((p) => ({ ...p, vendorName: db.vendors.find((v) => v.id === p.vendorId)?.name, couple: couple(p.weddingId) })),
     audit: db.audit
-      .filter((a) => !a.weddingId || inScope.has(a.weddingId))
+      .filter((a) => a.weddingId ? inScope.has(a.weddingId) : mode === "real")
       .slice(-60)
       .reverse()
       .map((a) => ({ ...a, text: describeAudit(a, couple(a.weddingId)) })),

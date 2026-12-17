@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import { can, type Capability } from "@/domain/permissions";
+import { allows, type Capability } from "@/domain/permissions";
 import { pageViewer } from "./access";
 
 /** Per-request workspace context for server pages: data loaded once, viewer resolved once. */
@@ -14,6 +14,6 @@ export const workspace = cache(async (id: string) => {
 export async function pageCtx(id: string) {
   const { wedding, viewer } = await workspace(id);
   if (!viewer) notFound();
-  const allow = (cap: Capability) => !viewer.readOnly && can(viewer.role, cap);
+  const allow = (cap: Capability) => !viewer.readOnly && allows(viewer, cap);
   return { wedding, viewer, allow };
 }

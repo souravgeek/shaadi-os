@@ -63,14 +63,14 @@ export default async function ChecklistPage({ params, searchParams }: { params: 
                 <h2 className="font-serif text-lg">{label} <span className="text-sm text-muted">({list.length})</span></h2>
                 <ul className="divide-y divide-rule border-y border-rule">
                   {list.map((task) => (
-                    <TaskRow key={task.id} task={task} blocked={isBlocked(task, s.tasks)} overdue={isOverdue(task, t)} contacts={contacts} canEdit={!viewer.readOnly} blockers={task.dependsOn.map((k) => s.tasks.find((x) => x.templateKey === k)?.title).filter(Boolean) as string[]} />
+                    <TaskRow key={task.id} task={task} blocked={isBlocked(task, s.tasks)} overdue={isOverdue(task, t)} contacts={contacts} canEdit={allow("tasks.own")} blockers={task.dependsOn.map((k) => s.tasks.find((x) => x.templateKey === k)?.title).filter(Boolean) as string[]} />
                   ))}
                 </ul>
               </section>
             ) : null,
           )}
           {!tasks.length && <p className="text-sm text-muted">No tasks match this filter.</p>}
-          {!viewer.readOnly && <AddTask weddingId={id} />}
+          {allow("tasks.own") && <AddTask weddingId={id} />}
         </div>
 
         <aside className="space-y-5">

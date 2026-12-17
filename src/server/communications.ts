@@ -39,7 +39,7 @@ export function getBrief(id: string): Brief {
     planners: s.contacts.map(c => ({
       id: c.id, name: c.name, side: c.side, language: c.language, destination: destination(c.whatsapp || c.phone), blocked: false,
       planner: {
-        role: roleOf(c), payments: can(roleOf(c), "payments.approve"),
+        role: roleOf(c), payments: can(roleOf(c), "payments.approve", db.rolePolicy),
         tasks: tasks.filter(t => t.ownerContactId === c.id).map(t => t.dueDate ? `${t.title} · ${fmtDay(t.dueDate)}` : t.title),
       },
     })),

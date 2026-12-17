@@ -1,7 +1,7 @@
 import { cityById, categoryById } from "@/domain/config";
 import { cascadeNotices, schedule } from "@/domain/dayof";
 import { BAR_OPTIONS, menuCost, menuItem, MENU_TEMPLATES, menuWarnings, plateCount } from "@/domain/menu";
-import { can } from "@/domain/permissions";
+import { allows } from "@/domain/permissions";
 import { autoAllocate, demandGrid, householdsNeedingStay, roomingDiff, roomingRows, roomsFor } from "@/domain/stay";
 import { templatesFor } from "@/domain/templates";
 import type { HotelBlock, Menu, WeddingEvent } from "@/domain/types";
@@ -108,10 +108,15 @@ export function stayState(weddingId: string, viewer?: Viewer) {
   const db = readDB();
   const w = must(db.weddings.find((x) => x.id === weddingId), "Wedding");
   let guests = db.guests.filter((g) => g.weddingId === weddingId && g.approval !== "pending");
-  if (viewer && !can(viewer.role, "guests.view_all")) guests = guests.filter((g) => g.addedByContactId === viewer.contactId);
-  const hotels = db.hotels.filter((h) => h.weddingId === weddingId);
-  const allocations = db.allocations.filter((a) => a.weddingId === weddingId);
+  if (viewer && !allows(viewer, "guests.view_all")) guests = guests.filter((g) => g.addedByContactId === viewer.contactId);
+  const allGuests = !viewer || allows(viewer, "guests.view_all");
+  const money = !viewer || allows(viewer, "budget.view");
+  const hotels = db.hotels.filter(h => h.weddingId === weddingId).map(h => ({
+    ...h, ratePerNight: money ? h.ratePerNight : 0, lastSent: allGuests ? h.lastSent : undefined,
+  }));
   const households = householdsNeedingStay(guests, w.mainDate);
+  const visible = new Set(households.map(h => h.key));
+  const allocations = db.allocations.filter(a => a.weddingId === weddingId && (allGuests || visible.has(a.household)));
   const grid = demandGrid(households, hotels, allocations);
   const placed = new Set(allocations.map((a) => a.household));
   const lists = hotels.map((h) => {
@@ -254,7 +259,7 @@ export function checkIn(weddingId: string, eventId: string, categoryId: string, 
 export function setEmergency(weddingId: string, list: { label: string; phone: string }[], viewer?: Viewer) {
   return mutate((db) => {
     const w = must(db.weddings.find((x) => x.id === weddingId), "Wedding");
-    if (viewer && !can(viewer.role, "dayof.run")) throw new Forbidden("Your role can't edit the emergency sheet.");
+    if (viewer && !allows(viewer, "dayof.run")) throw new Forbidden("Your role can't edit the emergency sheet.");
     w.emergency = list.filter((x) => x.label?.trim()).map((x) => ({ label: x.label.trim().slice(0, 80), phone: (x.phone ?? "").trim().slice(0, 30) })).slice(0, 30);
     return w.emergency;
   });

@@ -1,3 +1,4 @@
+import { BudgetTotal } from "@/components/budget/BudgetTotal";
 import { notFound as denied } from "next/navigation";
 import Link from "next/link";
 import { availableActions } from "@/domain/payments";
@@ -52,6 +53,7 @@ export default async function BudgetPage({ params }: { params: Promise<{ id: str
           <a href={`/api/weddings/${id}/ledger`} className="btn-secondary">Export ledger (CSV)</a>
         </div>
       </header>
+      {allow("budget.edit") && !allow("settings") && <BudgetTotal weddingId={id} amount={s.wedding.totalBudget} />}
       <TestModeBanner />
 
       <section className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-5">
@@ -94,7 +96,7 @@ export default async function BudgetPage({ params }: { params: Promise<{ id: str
                     <div className="font-serif text-xl tnum">{inr(p.amount)}</div>
                     <Chip tone={STATUS[p.status].tone}>{STATUS[p.status].label}</Chip>
                   </div>
-                  {!viewer.readOnly && <PaymentActions id={p.id} actions={availableActions(p.status, role)} amount={p.amount} stillNeeded={p.stillNeeded} />}
+                  {!viewer.readOnly && <PaymentActions id={p.id} actions={availableActions(p.status, role).filter(action => allow(action === "approve" || action === "reject" ? "payments.approve" : "payments.pay"))} amount={p.amount} stillNeeded={p.stillNeeded} />}
                 </div>
                 <ol className="mt-3 flex flex-wrap gap-x-1 text-xs" aria-label="Escrow timeline">
                   {STEP_LABEL.map((l, i) => (

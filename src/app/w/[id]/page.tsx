@@ -19,6 +19,9 @@ export default async function Overview({ params, searchParams }: { params: Promi
   const { welcome } = await searchParams;
   const { viewer, allow } = await pageCtx(id);
   const s = weddingState(id);
+  // Suggestions combine money, vendor and task data. Show the personal dashboard
+  // whenever a collaborator has a narrower view of those records.
+  const personal = !allow("budget.view") || !allow("vendors.view") || !allow("tasks.all");
   const { t } = await session();
   const w = s.wedding;
   const tradition = w.communityIds.map((c) => TRADITIONS.flatMap((x) => x.communities).find((x) => x.id === c)?.label).filter(Boolean).join(" + ") || w.traditionIds.map((x) => TRADITIONS.find((y) => y.id === x)?.label).join(" + ");
@@ -54,7 +57,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
   );
 
   // ---------------- family collaborator: "My part"
-  if (viewer.role === "family") {
+  if (viewer.role === "family" || personal) {
     const db = readDB();
     const me = s.contacts.find((c) => c.id === viewer.contactId);
     const used = me ? quotaUsage(db, id, me.id) : 0;
@@ -77,7 +80,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
             <p className="mt-2 text-sm">{me?.quota ? <>You've added <strong className="tnum">{used}</strong> of your <strong>{me.quota}</strong> seats.</> : "Add the guests from your side of the family."}</p>
             {me?.quota ? <div className="mt-2"><BudgetBar planned={me.quota} committed={used} paid={0} compact /></div> : null}
             <p className="mt-2 text-sm text-muted">{plural(myGuests.filter((g) => g.approval === "pending").length, "name is", "names are")} waiting for the couple's approval.</p>
-            <Link href={`/w/${id}/guests`} className="btn-secondary mt-3">Add my guests</Link>
+            <Link href={`/w/${id}/guests`} className="btn-secondary mt-3">{allow("guests.edit_own") ? "Add my guests" : "My guests"}</Link>
           </section>
           <section>
             <h2 className="font-serif text-xl">Events I'm part of</h2>
@@ -109,7 +112,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
         </div>
       )}
 
-      {viewer.role === "primary_contact" && (
+      {viewer.role === "primary_contact" && allow("payments.approve") && (
         <section className="grid gap-6 sm:grid-cols-2">
           <div>
             <h2 className="font-serif text-xl">{t("home.approvals")}</h2>
@@ -167,7 +170,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
             <Line href={`/w/${id}/guests`} label="Guests" status={<Status tone={s.rsvp.confirmedHeads < s.rsvp.mainInvited * 0.5 ? "attention" : "ok"}>{s.rsvp.confirmedHeads} confirmed</Status>} text={`of ${s.rsvp.mainInvited} invited to the wedding, ${Math.max(s.rsvp.mainInvited - s.rsvp.confirmedHeads, 0)} to chase`} />
             <Line href={`/w/${id}/vendors`} label="Vendors" status={<Status tone={s.progress.pending.length ? "attention" : "done"}>{s.progress.finalized.length} of {s.progress.applicable.length}</Status>} text={pendingCats.length ? `${pendingCats.join(", ")} still open` : "All essentials locked"} />
             {allow("budget.view") && <Line href={`/w/${id}/budget`} label="Money" status={<Status tone={s.budget.overCeiling ? "risk" : "ok"}>{inrShort(s.budget.totals.committed)}</Status>} text={`committed of ${inrShort(w.totalBudget)}; ${inrShort(Math.max(w.totalBudget - s.budget.totals.committed, 0))} unallocated`} />}
-            <Line href={`/w/${id}/stay`} label="Rooms" status={<Status tone={s.stay.shortNight ? "attention" : "ok"}>{s.stay.roomsPeak} needed</Status>} text={s.stay.shortNight ? `short by ${s.stay.shortNight.short} on ${fmtDay(s.stay.shortNight.night)}` : `${s.stay.households} households need a room`} />
+            {allow("stay.view") && <Line href={`/w/${id}/stay`} label="Rooms" status={<Status tone={s.stay.shortNight ? "attention" : "ok"}>{s.stay.roomsPeak} needed</Status>} text={s.stay.shortNight ? `short by ${s.stay.shortNight.short} on ${fmtDay(s.stay.shortNight.night)}` : `${s.stay.households} households need a room`} />}
           </dl>
         </section>
       </div>

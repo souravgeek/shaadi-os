@@ -8,14 +8,7 @@ import { Icon } from "../Icon";
 
 type M = Omit<Contact, "inviteKeyHash"> & { role: MemberRole; roleLabel: string; invited: boolean };
 
-const ROLE_HELP: Record<MemberRole, string> = {
-  owner: "Full control, including money and settings",
-  primary_contact: "Takes vendor calls; approves payments up to the limit",
-  family: "Their own tasks, their own guests within a quota; no budget",
-  coordinator: "Runs the plan day to day; can't finalize vendors or pay",
-};
-
-export function MembersPanel({ weddingId, isDemo, members, routing }: { weddingId: string; isDemo: boolean; members: M[]; routing: (RoutingRule & { weddingId: string })[] }) {
+export function MembersPanel({ roleHelp, weddingId, isDemo, members, routing }: { roleHelp: Record<MemberRole, string[]>; weddingId: string; isDemo: boolean; members: M[]; routing: (RoutingRule & { weddingId: string })[] }) {
   const router = useRouter();
   const [list, setList] = useState(members);
   const [links, setLinks] = useState<Record<string, string>>({});
@@ -41,7 +34,11 @@ export function MembersPanel({ weddingId, isDemo, members, routing }: { weddingI
             <li key={m.id} className="grid gap-3 py-3 sm:grid-cols-[1fr_200px_110px_auto] sm:items-center">
               <div>
                 <div className="font-medium">{m.name} <span className="text-sm text-muted">{m.relation}</span></div>
-                <div className="text-xs text-muted">{ROLE_HELP[m.role]}{m.joinedAt ? " · joined" : m.invited ? " · invite link created" : ""}</div>
+                <div className="text-xs text-muted">{roleHelp[m.role].length} permissions{m.joinedAt ? " · joined" : m.invited ? " · invite link created" : ""}</div>
+                <details className="mt-1 text-xs text-muted">
+                  <summary className="cursor-pointer">View access</summary>
+                  <ul className="mt-2 space-y-1">{roleHelp[m.role].map(item => <li key={item}>{item}</li>)}</ul>
+                </details>
               </div>
               <select aria-label={`Role for ${m.name}`} className="input" disabled={m.isOwner || m.isPrimary} value={m.role} onChange={(e) => setList(list.map((x, j) => (j === i ? { ...x, role: e.target.value as MemberRole } : x)))}>
                 {m.isOwner && <option value="owner">Couple</option>}

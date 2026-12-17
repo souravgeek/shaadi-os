@@ -1,23 +1,32 @@
+import { PermissionsPanel } from "@/components/admin/PermissionsPanel";
+import { defaultGrants } from "@/domain/permissions";
+import { rolePolicy } from "@/server/rolePolicy";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { categoryById, cityLabel } from "@/domain/config";
 import { Applications } from "@/components/admin/Applications";
 import { PaymentActions } from "@/components/budget/PaymentActions";
-import { AdminLogin, FeedbackTriage, VerifyPanel } from "@/components/admin/AdminTools";
+import { AdminLogout, AdminLogin, FeedbackTriage, VerifyPanel } from "@/components/admin/AdminTools";
 import { PublicHeader } from "@/components/shell/PublicHeader";
 import { cx, fmtDate, inr, relTime } from "@/lib/format";
-import { adminMode } from "@/server/access";
+import { adminMode, hasAdminSession } from "@/server/access";
 import { adminOverview } from "@/server/community";
 import { loadDB, storeInfo } from "@/server/store";
 
 export const dynamic = "force-dynamic";
 
-const TABS: [string, string][] = [["overview", "Overview"], ["users", "Users"], ["feedback", "Feedback"], ["vendors", "Vendor verification"], ["disputes", "Disputes"], ["payments", "Payments log"], ["audit", "Audit log"], ["listings", "Listings"]];
+const TABS: [string, string][] = [["overview", "Overview"], ["users", "Users"], ["permissions", "Permissions"], ["feedback", "Feedback"], ["vendors", "Vendor verification"], ["disputes", "Disputes"], ["payments", "Payments log"], ["audit", "Audit log"], ["listings", "Listings"]];
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ tab?: string; test?: string }> }) {
   await loadDB();
   const mode = await adminMode();
-  if (!mode) notFound();
+  if (!mode) {
+    if (!process.env.ADMIN_KEY) notFound();
+    return <><PublicHeader /><main className="mx-auto max-w-lg space-y-5 px-4 py-16">
+      <h1 className="font-serif text-3xl">Administrator sign-in</h1>
+      <AdminLogin />
+    </main></>;
+  }
   const { tab = "overview", test } = await searchParams;
   const a = adminOverview(mode);
   const delta = (now: number, prev: number) => (prev ? `${now >= prev ? "+" : ""}${Math.round(((now - prev) / prev) * 100)}% vs previous 30 days` : now ? "new this period" : "");
@@ -26,16 +35,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <PublicHeader />
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
         <header className="flex flex-wrap items-end justify-between gap-3 border-b border-rule pb-4">
-          <div>
+          <div className="min-w-0 [overflow-wrap:anywhere]">
             <h1 className="font-serif text-3xl">Admin console</h1>
-            <p className="mt-1 text-sm text-muted">{mode === "demo" ? "Demo admin: sample weddings only. Real couples, feedback contacts and phone numbers are never shown here." : "Signed in with the admin key. Phone numbers stay masked."} Storage: {storeInfo().backend}{storeInfo().persistent ? "" : " (not persistent: data resets when the server restarts)"}.</p>
+            <p className="mt-1 text-sm text-muted">{mode === "demo" ? "Demo admin: sample weddings only. Real couples, feedback contacts and phone numbers are never shown here." : "Signed in as an administrator. Phone numbers stay masked."} Storage: {storeInfo().backend.startsWith("file:") ? "Local file" : storeInfo().backend}{storeInfo().persistent ? "" : " (not persistent: data resets when the server restarts)"}.</p>
           </div>
-          {mode === "demo" && <AdminLogin />}
+          {mode === "demo" ? <AdminLogin /> : await hasAdminSession() && <AdminLogout />}
         </header>
         <nav className="flex flex-wrap gap-1.5" aria-label="Admin sections">
           {TABS.map(([k, l]) => <Link key={k} href={`/admin?tab=${k}`} className={cx("chip border px-3 py-1.5", tab === k ? "border-ink bg-ink text-ivory" : "border-line")}>{l}</Link>)}
         </nav>
 
+        {tab === "permissions" && <PermissionsPanel key={mode} demo={mode === "demo"} initial={mode === "real" ? rolePolicy() : { revision: 0, grants: defaultGrants() }} />}
         {tab === "overview" && (
           <div className="space-y-8">
             <section className="grid grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-4">

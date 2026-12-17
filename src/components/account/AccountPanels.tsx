@@ -2,54 +2,6 @@
 
 import { useState } from "react";
 import { api } from "@/lib/api";
-import { cx } from "@/lib/format";
-
-const WHO: [string, string, string][] = [
-  ["couple", "We're getting married", "Start your plan"],
-  ["family", "I'm helping a family member", "Join their plan with your invite link"],
-  ["planner", "I'm a wedding planner", "Plan for a couple"],
-  ["vendor", "I'm a vendor", "List your business"],
-];
-
-export function Welcome({ initialName, done }: { initialName: string; done: boolean }) {
-  const [name, setName] = useState(initialName);
-  const [terms, setTerms] = useState(done);
-  const [adult, setAdult] = useState(done);
-  const [emails, setEmails] = useState(false);
-  const [who, setWho] = useState("couple");
-  const [err, setErr] = useState("");
-  return (
-    <form className="mt-8 space-y-5" onSubmit={async (e) => {
-      e.preventDefault();
-      setErr("");
-      try {
-        const r = await api<{ redirect: string }>("/api/auth/consent", "POST", { name, terms, adult, productEmails: emails, roleType: who });
-        window.location.href = r.redirect;
-      } catch (x) {
-        setErr((x as Error).message);
-      }
-    }}>
-      <label className="block"><span className="label">Your name</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
-      <fieldset>
-        <legend className="label">What brings you here?</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {WHO.map(([k, l, d]) => (
-            <button type="button" key={k} aria-pressed={who === k} onClick={() => setWho(k)} className={cx("rounded-[10px] border p-3 text-left", who === k ? "border-ink bg-paper" : "border-line")}>
-              <div className="font-medium">{l}</div><div className="text-xs text-muted">{d}</div>
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      <div className="space-y-2 text-sm">
-        <label className="flex gap-2"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} /> <span>I agree to the <a className="underline" href="/privacy" target="_blank">terms and privacy policy</a>.</span></label>
-        <label className="flex gap-2"><input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} /> I am 18 or older.</label>
-        <label className="flex gap-2"><input type="checkbox" checked={emails} onChange={(e) => setEmails(e.target.checked)} /> Send me occasional product updates (optional).</label>
-      </div>
-      {err && <p role="alert" className="text-sm text-risk-600">{err}</p>}
-      <button className="btn-primary w-full">Continue</button>
-    </form>
-  );
-}
 
 export function AccountActions({ name, productEmails }: { name: string; productEmails: boolean }) {
   const [n, setN] = useState(name);

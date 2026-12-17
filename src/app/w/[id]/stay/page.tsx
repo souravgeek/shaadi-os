@@ -1,3 +1,5 @@
+import { allows } from "@/domain/permissions";
+import { notFound } from "next/navigation";
 import { StayBoard } from "@/components/stay/StayBoard";
 import { pageCtx } from "@/server/page";
 import { stayState } from "@/server/planning";
@@ -7,6 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function StayPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { viewer, allow } = await pageCtx(id);
+  if (!allows(viewer, "stay.view")) notFound();
   const s = stayState(id, viewer);
   return (
     <div className="space-y-6">

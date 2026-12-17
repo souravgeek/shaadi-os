@@ -1,3 +1,4 @@
+import { canEditGuest } from "@/domain/permissions";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { GuestsWorkspace } from "@/components/guests/GuestsWorkspace";
@@ -23,6 +24,7 @@ export default async function GuestsPage({ params }: { params: Promise<{ id: str
   const householdSizes = new Map<string, number>();
   if (allow("guests.edit_side") || allow("guests.edit_all")) {
     for (const g of approved) {
+      if (!canEditGuest(viewer, g)) continue;
       const name = g.group || g.name;
       householdSizes.set(name, (householdSizes.get(name) ?? 0) + 1 + g.plusOnes);
     }
@@ -44,7 +46,8 @@ export default async function GuestsPage({ params }: { params: Promise<{ id: str
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap gap-2">
-        <Link className="btn-secondary" href={`/w/${id}/cards`}>Make an invitation or card</Link>
+        {allow("cards.create") && <Link className="btn-secondary" href={`/w/${id}/cards`}>Make an invitation or card</Link>}
+        {allow("guests.export") && <a className="btn-secondary" href={`/api/weddings/${id}/guests/export`}>Download guests</a>}
         {allow("guests.campaign") && <Link className="btn-primary" href={`/w/${id}/communications?tab=calls`}>Preview AI invitation calls</Link>}
       </div>
       <GuestTools
@@ -58,7 +61,7 @@ export default async function GuestsPage({ params }: { params: Promise<{ id: str
         canImport={allow("guests.edit_side") || allow("guests.edit_own")}
         couple={`${s.wedding.coupleNames.bride} & ${s.wedding.coupleNames.groom}`}
       />
-      <GuestsWorkspace demoCalls={!!s.wedding.isDemo && allow("guests.campaign")} weddingId={id} couple={`${s.wedding.coupleNames.bride} & ${s.wedding.coupleNames.groom}`} guests={approved} invites={invites} events={events} headcounts={s.headcounts} />
+      <GuestsWorkspace editableIds={approved.filter(g => canEditGuest(viewer, g)).map(g => g.id)} demoCalls={!!s.wedding.isDemo && allow("guests.campaign")} weddingId={id} couple={`${s.wedding.coupleNames.bride} & ${s.wedding.coupleNames.groom}`} guests={approved} invites={invites} events={events} headcounts={s.headcounts} />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import type { Policy } from "@/domain/permissions";
 import type { ApplicationRecord } from "./vendorApplications";
 import type { HubState } from "@/domain/communications";
 import { cache } from "react";
@@ -64,6 +65,7 @@ export interface Campaign {
 }
 
 export interface DB {
+  rolePolicy?: Policy;
   version: number;
   seededAt?: string;
   /** Signs RSVP links. Set once, never sent to the browser (SHAADI_SECRET overrides it). */
@@ -108,6 +110,7 @@ export { newId, nowISO };
 export function emptyDB(): DB {
   return {
     version: DB_VERSION,
+    rolePolicy: undefined,
     weddings: [],
     events: [],
     contacts: [],

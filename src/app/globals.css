@@ -225,3 +225,12 @@ button:enabled, summary, select:enabled { cursor: pointer; }
     font-size: .75rem;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tour-slide { animation: rise 410ms var(--ease-out) both; }
+  .tour-paper { animation: open-invitation 620ms var(--spring) both; }
+  @keyframes open-invitation {
+    from { opacity: 0; transform: translateY(14px) rotate(5deg) scale(.96); }
+    to { opacity: 1; transform: none; }
+  }
+}

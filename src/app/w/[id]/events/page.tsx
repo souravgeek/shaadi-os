@@ -12,7 +12,7 @@ export default async function EventsPage({ params }: { params: Promise<{ id: str
   const { allow } = await pageCtx(id);
   const s = weddingState(id);
   const perPlate = s.menus.length ? Math.round(s.menus.reduce((a, m) => a + m.cost.perPlate, 0) / s.menus.length) : Math.round(1800 * (cityById(s.wedding.weddingCity)?.priceIndex ?? 1));
-  const events = s.events.map((e) => ({ event: e, impact: toggleImpact(e, s.events, perPlate), capacity: s.capacity.find((c) => c.eventId === e.id) }));
+  const events = s.events.map((e) => ({ event: e, impact: toggleImpact(e, s.events, allow("budget.view") ? perPlate : 0), capacity: s.capacity.find((c) => c.eventId === e.id) }));
   return (
     <div className="space-y-6">
       <header className="border-b border-rule pb-4">

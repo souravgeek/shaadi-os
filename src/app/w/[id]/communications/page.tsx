@@ -8,8 +8,13 @@ export default async function CommunicationsPage({ params, searchParams }: {
   searchParams: Promise<{ tab?: string }>;
 }) {
   const { id } = await params;
-  const { allow } = await pageCtx(id);
+  const { allow, viewer } = await pageCtx(id);
   if (!allow("guests.campaign")) notFound();
   const { tab } = await searchParams;
-  return <CommunicationHub key={id} data={getBrief(id)} initial={getHub(id)} initialTab={tab} />;
+  const data = getBrief(id);
+  if (!allow("budget.view")) data.payments = [];
+  if (!allow("tasks.all")) for (const p of data.planners) {
+    if (p.planner && p.id !== viewer.contactId) p.planner.tasks = [];
+  }
+  return <CommunicationHub key={id} data={data} initial={getHub(id)} initialTab={tab} />;
 }

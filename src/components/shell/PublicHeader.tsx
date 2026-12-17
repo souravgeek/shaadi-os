@@ -23,7 +23,7 @@ export async function PublicHeader() {
           <Link href="/ideas" className="hidden hover:text-maroon-700 sm:inline">Ideas</Link>
           <Link href="/vendor" className="hidden hover:text-maroon-700 sm:inline">For vendors</Link>
           {user ? <Link href="/account" className="hover:text-maroon-700">{user.name?.split(" ")[0] ?? "Account"}</Link> : <Link href="/signin" className="hover:text-maroon-700">Sign in</Link>}
-          <Link href="/onboarding/new" className="btn-primary min-h-9 px-2.5 py-1.5 sm:px-3.5">Start planning</Link>
+          <Link href="/onboarding" className="btn-primary min-h-9 px-2.5 py-1.5 sm:px-3.5">Start planning</Link>
         </nav>
       </div>
     </header>

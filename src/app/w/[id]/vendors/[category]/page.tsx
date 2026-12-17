@@ -89,7 +89,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
       </header>
 
       {/* 1. Final decision bar */}
-      {allow("vendors.shortlist") && <DecisionBar weddingId={id} categoryId={category} decision={decision} booking={booking ? { vendorName: booking.vendor?.name ?? "", contractAmount: booking.contractAmount, milestones: booking.milestones } : undefined} />}
+      {allow("vendors.finalize") && <DecisionBar weddingId={id} categoryId={category} decision={decision} booking={booking ? { vendorName: booking.vendor?.name ?? "", contractAmount: booking.contractAmount, milestones: booking.milestones } : undefined} />}
 
       {/* Leads in this category */}
       {leads.length > 0 && (
@@ -129,7 +129,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
                       {quote.counter && quote.status === "sent" && <p className="mt-1 text-xs text-info-600">Your counter-offer: {inr(quote.counter.amount)} all-in. The vendor will reply with a revised quote.</p>}
                       {quote.status === "sent" && allow("vendors.accept") && <AcceptQuote quoteId={quote.id} vendorName={l.vendor?.name ?? ""} total={quote.totals.total} />}
                       {quote.status === "sent" && allow("vendors.share") && !quote.counter && <CounterOffer quoteId={quote.id} total={quote.totals.total} />}
-                      {quote.status === "sent" && !allow("vendors.accept") && <p className="mt-1 text-xs text-muted">Only the couple can accept quotes. Ask them to have a look.</p>}
+                      {quote.status === "sent" && !allow("vendors.accept") && <p className="mt-1 text-xs text-muted">Ask a member with permission to accept this quote.</p>}
                     </div>
                   ))}
                 </li>
@@ -161,7 +161,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
         categoryLabel={cat.plural}
         pincode={evPincode}
         area={evPincode ? lookupPincodeLocal(evPincode)?.area : undefined}
-        shortlisted={shortlisted}
+        shortlisted={showMoney ? shortlisted : shortlisted.map(({quoteAmount, ...rest}) => rest)}
         canShortlist={allow("vendors.shortlist")}
         canBook={allow("vendors.finalize")}
         isDemo={!!w.isDemo}
@@ -169,7 +169,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
       />
 
       {/* Sample marketplace: demo weddings only */}
-      {w.isDemo && allow("vendors.shortlist") && (
+      {w.isDemo && allow("vendors.share") && showMoney && (
         <>
           <h2 className="font-serif text-2xl">Sample partner vendors</h2>
           <p className="-mt-3 text-sm text-muted">Synthetic vendors so you can try the full flow: share contact, quote, counter-offer, book, test payment. They are not real businesses.</p>

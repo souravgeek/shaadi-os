@@ -16,7 +16,7 @@ import { headcount, OUTCOME_TO_RSVP, setGroupInvite, setInvite, setRsvp } from "
 import { canTransitionLead, isOpen, LeadError, slaDue, validateNewLead } from "@/domain/leads";
 import { defaultMenuTemplate, menuCost, MENU_COSTS, MENU_TEMPLATES, plateCount } from "@/domain/menu";
 import { milestoneAmounts, transitionPayment, approvalStillNeeded } from "@/domain/payments";
-import { can, roleOf } from "@/domain/permissions";
+import { allows, canEditGuest, roleOf } from "@/domain/permissions";
 import { applicableCategories, computeProgress, eventProgress } from "@/domain/progress";
 import { mulberry32 } from "@/domain/rng";
 import { householdsNeedingStay, demandGrid } from "@/domain/stay";
@@ -242,6 +242,7 @@ export function replaceContacts(weddingId: string, contacts: Partial<Contact>[],
     const clean = contacts.map<Contact>((c) => {
       const prev = before.find((p) => p.id === c.id);
       const id = c.id && !c.id.startsWith("tmp_") ? c.id : (() => { const nid = newId("ct"); if (c.id) idMap.set(c.id, nid); return nid; })();
+      if (c.role !== undefined && !["owner", "primary_contact", "family", "coordinator"].includes(c.role)) throw new BadRequest("Choose a valid wedding role.");
       const role = c.role ?? (c.isOwner ? "owner" : c.isPrimary ? "primary_contact" : prev?.role ?? "family");
       return {
         id,
@@ -580,8 +581,10 @@ export function setDecision(weddingId: string, categoryId: string, input: Partia
     const w = must(db.weddings.find((x) => x.id === weddingId), "Wedding");
     if (!categoryById(categoryId)) throw new BadRequest("Unknown category");
     const amount = Number(input.contractAmount) || 0;
-    if (viewer?.role === "primary_contact" && input.decision === "yes" && amount > w.approvalLimit)
+    if (viewer && viewer.role !== "owner" && input.decision === "yes" && amount > w.approvalLimit)
       throw new Forbidden(`Above your limit: amounts over ₹${w.approvalLimit.toLocaleString("en-IN")} need the couple to finalize.`);
+    if (viewer && !allows(viewer, "vendors.finalize") && (input.decision === "yes" || db.decisions.some(d => d.weddingId === weddingId && d.categoryId === categoryId && d.decision === "yes")))
+      throw new Forbidden("You cannot change a finalized vendor.");
     db.decisions = db.decisions.filter((d) => !(d.weddingId === weddingId && d.categoryId === categoryId));
     const rec: FinalizedVendorRecord = {
       weddingId,
@@ -727,7 +730,7 @@ export function acceptQuote(quoteId: string, paidBySide: Side = "both", viewer?:
     const vendor = must(db.vendors.find((v) => v.id === quote.vendorId), "Vendor");
     const wedding = must(db.weddings.find((w) => w.id === quote.weddingId), "Wedding");
     const { total } = quoteTotals(quote);
-    if (viewer?.role === "primary_contact" && total > wedding.approvalLimit) throw new Forbidden(`This quote is above your ₹${wedding.approvalLimit.toLocaleString("en-IN")} limit. Ask the couple to accept it.`);
+    if (viewer && viewer.role !== "owner" && total > wedding.approvalLimit) throw new Forbidden(`This quote is above your ₹${wedding.approvalLimit.toLocaleString("en-IN")} limit. Ask the couple to accept it.`);
     const date = lead.date ?? wedding.mainDate;
     if (date && vendor.blockedDates.includes(date)) throw new BadRequest("Vendor is no longer available on this date");
     const ms = MARKETPLACE.defaultMilestones;
@@ -900,7 +903,7 @@ export function deleteOutsidePayment(weddingId: string, id: string) {
 
 // ---------------------------------------------------------------- guests, quotas, RSVPs
 function maskPhoneFor(g: Guest, viewer?: Viewer): Guest {
-  if (!viewer || can(viewer.role, "guests.phones") || g.addedByContactId === viewer.contactId) return g;
+  if (!viewer || allows(viewer, "guests.phones") || (viewer.contactId && g.addedByContactId === viewer.contactId)) return g;
   return { ...g, phone: g.phone ? `${g.phone.slice(0, 6)}••••${g.phone.slice(-2)}` : undefined };
 }
 
@@ -908,7 +911,7 @@ function maskPhoneFor(g: Guest, viewer?: Viewer): Guest {
 export function listGuests(weddingId: string, viewer?: Viewer) {
   const db = readDB();
   let guests = db.guests.filter((g) => g.weddingId === weddingId);
-  if (viewer && !can(viewer.role, "guests.view_all")) guests = guests.filter((g) => g.addedByContactId === viewer.contactId);
+  if (viewer && !allows(viewer, "guests.view_all")) guests = guests.filter((g) => viewer.contactId && g.addedByContactId === viewer.contactId);
   return { guests: guests.map((g) => maskPhoneFor(g, viewer)), invites: db.invites.filter((i) => i.weddingId === weddingId && guests.some((g) => g.id === i.guestId)) };
 }
 
@@ -920,8 +923,8 @@ export function addGuests(weddingId: string, guests: Partial<Guest>[], viewer?: 
   return mutate((db) => {
     must(db.weddings.find((w) => w.id === weddingId), "Wedding");
     const me = viewer?.contactId ? db.contacts.find((c) => c.id === viewer.contactId) : undefined;
-    const viaQuota = !!viewer && !can(viewer.role, "guests.edit_side") && can(viewer.role, "guests.edit_own");
-    if (viewer && !can(viewer.role, "guests.edit_own") && !can(viewer.role, "guests.edit_side")) throw new Forbidden("Your role can't add guests.");
+    const viaQuota = !!viewer && !allows(viewer, "guests.edit_side") && allows(viewer, "guests.edit_own");
+    if (viewer && (viewer.readOnly || !allows(viewer, "guests.edit_own"))) throw new Forbidden("Your role can't add guests.");
     let used = me ? quotaUsage(db, weddingId, me.id) : 0;
     const quota = me?.quota ?? 0;
     let overQuota = 0;
@@ -937,13 +940,13 @@ export function addGuests(weddingId: string, guests: Partial<Guest>[], viewer?: 
           }
           used += heads;
         }
-        if (viewer?.role === "primary_contact" && viewer.side && g.side && g.side !== viewer.side && g.side !== "both") throw new Forbidden("You can add guests for your own side only.");
+        if (viewer && !viaQuota && !allows(viewer, "guests.edit_all") && viewer.side && g.side && g.side !== viewer.side && g.side !== "both") throw new Forbidden("You can add guests for your own side only.");
         return {
           id: newId("g"),
           weddingId,
           name: g.name!.trim(),
           phone: g.phone,
-          side: viaQuota ? (me?.side ?? "both") : (g.side ?? "bride"),
+          side: viaQuota ? (me?.side ?? "both") : (g.side ?? viewer?.side ?? "bride"),
           relation: g.relation,
           group: g.group || `${g.name!.trim().split(" ").slice(-1)[0]} family`,
           city: g.city,
@@ -960,7 +963,7 @@ export function addGuests(weddingId: string, guests: Partial<Guest>[], viewer?: 
           travelMode: g.travelMode,
           language: g.language || "en",
           doNotCall: !!g.doNotCall,
-          addedByContactId: viaQuota ? me?.id : g.addedByContactId,
+          addedByContactId: viewer ? viewer.contactId : g.addedByContactId,
           approval,
         };
       });
@@ -986,14 +989,12 @@ export function approveGuests(weddingId: string, guestIds: string[], approve: bo
 export function updateGuest(weddingId: string, guestId: string, patch: Partial<Guest>, viewer?: Viewer) {
   return mutate((db) => {
     const g = must(db.guests.find((x) => x.id === guestId && x.weddingId === weddingId), "Guest");
-    if (viewer && !can(viewer.role, "guests.edit_all")) {
-      const own = g.addedByContactId === viewer.contactId;
-      const side = can(viewer.role, "guests.edit_side") && (g.side === viewer.side || g.side === "both");
-      if (!own && !side) throw new Forbidden("You can edit the guests you added (or your own side) only.");
-    }
+    if (viewer && !canEditGuest(viewer, g)) throw new Forbidden("You can edit only guests within your assigned scope.");
+    if (viewer && !allows(viewer, "guests.edit_all") && patch.side && patch.side !== g.side)
+      throw new Forbidden("Only guest managers can move guests between sides.");
     const { id: _i, weddingId: _w, approval: _a, addedByContactId: _b, ...rest } = patch;
     Object.assign(g, rest);
-    return g;
+    return maskPhoneFor(g, viewer);
   });
 }
 
@@ -1004,16 +1005,19 @@ export function bulkUpdateGuests(weddingId: string, guestIds: string[], patch: P
 export function deleteGuest(weddingId: string, guestId: string, viewer?: Viewer) {
   return mutate((db) => {
     const g = must(db.guests.find((x) => x.id === guestId && x.weddingId === weddingId), "Guest");
-    if (viewer && !can(viewer.role, "guests.edit_all") && g.addedByContactId !== viewer.contactId) throw new Forbidden("You can remove the guests you added only.");
+    if (viewer && !canEditGuest(viewer, g)) throw new Forbidden("You cannot remove this guest.");
     db.guests = db.guests.filter((x) => x.id !== guestId);
     db.invites = db.invites.filter((i) => i.guestId !== guestId);
   });
 }
 
-export function toggleInvite(weddingId: string, input: { guestId?: string; group?: string; eventId: string; invited: boolean }) {
+export function toggleInvite(weddingId: string, input: { guestId?: string; group?: string; eventId: string; invited: boolean }, viewer?: Viewer) {
   return mutate((db) => {
     const mine = db.invites.filter((i) => i.weddingId === weddingId);
     const guests = db.guests.filter((g) => g.weddingId === weddingId);
+    const targets = guests.filter(g => input.group ? g.group === input.group : g.id === input.guestId);
+    if (viewer && (!targets.length || targets.some(g => !canEditGuest(viewer, g)))) throw new Forbidden("You cannot change these invitations.");
+    if (!db.events.some(e => e.weddingId === weddingId && e.id === input.eventId)) throw new BadRequest("Unknown event.");
     const next = input.group ? setGroupInvite(mine, guests, input.group, input.eventId, input.invited) : setInvite(mine, input.guestId!, input.eventId, input.invited);
     db.invites = [...db.invites.filter((i) => i.weddingId !== weddingId), ...next.map((o) => ({ ...o, weddingId }))];
   });
@@ -1098,8 +1102,12 @@ export function simulateRsvpWave(weddingId: string, share = 0.35) {
 export function updateTask(id: string, patch: { status?: "todo" | "doing" | "done"; ownerContactId?: string; dueDate?: string; priority?: Task["priority"] }, viewer?: Viewer) {
   return mutate((db) => {
     const t = must(db.tasks.find((x) => x.id === id), "Task");
-    if (viewer && !can(viewer.role, "tasks.all") && t.ownerContactId !== viewer.contactId) throw new Forbidden("You can update tasks assigned to you only.");
-    Object.assign(t, patch);
+    if (viewer && (viewer.readOnly || !allows(viewer, "tasks.own") ||
+      (!allows(viewer, "tasks.all") && (!viewer.contactId || t.ownerContactId !== viewer.contactId || "ownerContactId" in patch))))
+      throw new Forbidden("You can update tasks assigned to you only.");
+    for (const key of ["status", "ownerContactId", "dueDate", "priority"] as const) {
+      if (Object.hasOwn(patch, key)) Object.assign(t, { [key]: patch[key] });
+    }
     if (patch.status === "done") track(db, "task_completed", {}, t.weddingId);
     return t;
   });
@@ -1107,8 +1115,11 @@ export function updateTask(id: string, patch: { status?: "todo" | "doing" | "don
 
 export function addTask(weddingId: string, input: { title: string; category?: string; dueDate?: string; ownerContactId?: string }, viewer?: Viewer) {
   return mutate((db) => {
+    if (viewer && (viewer.readOnly || !allows(viewer, "tasks.own") || (!allows(viewer, "tasks.all") &&
+        (!viewer.contactId || (input.ownerContactId && input.ownerContactId !== viewer.contactId)))))
+      throw new Forbidden("You cannot assign this task.");
     if (!input.title?.trim()) throw new BadRequest("What needs doing?");
-    const t: Task = { id: newId("tk"), weddingId, title: input.title.trim(), category: input.category ?? "planning", dueDate: input.dueDate, ownerContactId: input.ownerContactId ?? (viewer && !can(viewer.role, "tasks.all") ? viewer.contactId : undefined), dependsOn: [], status: "todo" };
+    const t: Task = { id: newId("tk"), weddingId, title: input.title.trim(), category: input.category ?? "planning", dueDate: input.dueDate, ownerContactId: input.ownerContactId ?? (viewer && !allows(viewer, "tasks.all") ? viewer.contactId : undefined), dependsOn: [], status: "todo" };
     db.tasks.push(t);
     return t;
   });

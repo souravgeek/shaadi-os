@@ -1,5 +1,6 @@
 "use client";
 
+import { usePermission } from "../shell/PermissionProvider";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Task } from "@/domain/types";
@@ -13,6 +14,7 @@ type C = { id: string; name: string; relation: string };
 /** One task: a single owner chip with relation, due date and status (Part A §1.2). */
 export function TaskRow({ task, blocked, overdue, contacts, blockers, canEdit }: { task: Task; blocked: boolean; overdue: boolean; contacts: C[]; blockers: string[]; canEdit: boolean }) {
   const router = useRouter();
+  const canAssign = usePermission("tasks.all");
   const [status, setStatus] = useState(task.status);
   const [picking, setPicking] = useState(false);
   const [err, setErr] = useState("");
@@ -56,7 +58,7 @@ export function TaskRow({ task, blocked, overdue, contacts, blockers, canEdit }:
           {contacts.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.relation})</option>)}
         </select>
       ) : (
-        <button disabled={!canEdit} onClick={() => setPicking(true)} className="rounded-full px-1 hover:bg-rule" aria-label="Change owner">
+        <button disabled={!canAssign} onClick={() => setPicking(true)} className="rounded-full px-1 hover:bg-rule" aria-label="Change owner">
           <PersonChip name={owner?.name} relation={owner?.relation} />
         </button>
       )}

@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import Anthropic from "@anthropic-ai/sdk";
 import { categoryById, cityLabel, VENDOR_CATEGORIES } from "@/domain/config";
 import { bucketForCategory, plannedAmount } from "@/domain/budget";
@@ -92,7 +93,7 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
 ];
 
 // ---------------------------------------------------------------- tool implementations
-let hideMoney = false;
+const moneyHidden = new AsyncLocalStorage<boolean>();
 function stateSummary(weddingId: string) {
   const s = weddingState(weddingId);
   const out = {
@@ -118,7 +119,7 @@ function stateSummary(weddingId: string) {
     paymentsWaiting: s.upcomingPayments.map((p) => ({ vendor: p.vendor?.name, amount: p.amount, status: p.status })),
     risks: s.suggestions.slice(0, 6).map((x) => x.title),
   };
-  if (!hideMoney) return out;
+  if (!moneyHidden.getStore()) return out;
   // Family collaborators don't see amounts; the assistant must not reveal them either.
   const { budget: _b, paymentsWaiting: _p, ...rest } = out;
   return { ...rest, risks: rest.risks.filter((r) => !/₹|budget|payment|over plan/i.test(r)), note: "This person is a family collaborator: never mention budget amounts, prices, payments or quotes." };
@@ -126,7 +127,7 @@ function stateSummary(weddingId: string) {
 
 function runSearch(weddingId: string, input: Record<string, unknown>) {
   const s = weddingState(weddingId);
-  if (hideMoney) return { category: categoryById(String(input.category))?.label, total: 0, vendors: [], note: "This person is a family collaborator and doesn't see prices. Tell them the couple handles vendor search and quotes; they can see finalized vendors on the Vendors page." };
+  if (moneyHidden.getStore()) return { category: categoryById(String(input.category))?.label, total: 0, vendors: [], note: "This person is a family collaborator and doesn't see prices. Tell them the couple handles vendor search and quotes; they can see finalized vendors on the Vendors page." };
   // Sample vendors exist only in demo weddings; never present them to a real couple as real.
   if (!s.wedding.isDemo) return { category: categoryById(String(input.category))?.label, total: 0, vendors: [], note: "This is a real wedding. The platform has no partner vendors in this area yet; tell the user to use the Vendors page, which searches real businesses near their pincode, or to add a vendor they already know. Never invent vendors, prices or availability." };
   const category = String(input.category);
@@ -221,7 +222,10 @@ function hasCredentials() {
 }
 
 export async function askAssistant(weddingId: string, history: ChatTurn[], page?: string, opts: { hideMoney?: boolean } = {}): Promise<AssistantReply> {
-  hideMoney = !!opts.hideMoney;
+  return moneyHidden.run(!!opts.hideMoney, () => respond(weddingId, history, page));
+}
+
+async function respond(weddingId: string, history: ChatTurn[], page?: string): Promise<AssistantReply> {
   if (!history.length || history[history.length - 1].role !== "user") throw new Error("Last turn must be from the user");
   // Page context (Part A §10): the assistant knows which screen the question came from.
   if (page) history = [...history.slice(0, -1), { role: "user", content: `[The user is on the ${page} screen]\n${history[history.length - 1].content}` }];
@@ -311,7 +315,7 @@ function parseBudget(text: string): number | undefined {
 
 export function demoAssistant(weddingId: string, rawMessage: string): AssistantReply {
   const message = rawMessage.replace(/^\[The user is on the [^\]]+ screen\]\n/, "");
-  if (hideMoney && /budget|cost|price|lakh|₹|pay|quote|cater|venue|vendor|decor|photo/i.test(message))
+  if (moneyHidden.getStore() && /budget|cost|price|lakh|₹|pay|quote|cater|venue|vendor|decor|photo/i.test(message))
     return { text: "The couple looks after vendors, quotes and money. I can help with your tasks, your guests, the events you're part of, and what rituals need.", actions: [], sources: ["Your role in this plan"], mode: "demo" };
   const q = message.toLowerCase();
   const actions: ProposedAction[] = [];

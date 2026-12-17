@@ -1,5 +1,6 @@
 "use client";
 
+import { usePermission } from "../shell/PermissionProvider";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import type { EventHeadcount } from "@/domain/guests";
@@ -22,8 +23,11 @@ const OUTCOME: Record<string, { label: string; tone: "good" | "risk" | "warn" | 
   escalated: { label: "Needs a family call", tone: "risk" },
 };
 
-export function GuestsWorkspace({ weddingId, couple, guests, invites, events, headcounts, demoCalls }: { demoCalls: boolean; weddingId: string; couple: string; guests: Guest[]; invites: InviteOverride[]; events: Ev[]; headcounts: EventHeadcount[] }) {
+export function GuestsWorkspace({ editableIds, weddingId, couple, guests, invites, events, headcounts, demoCalls }: { editableIds: string[]; demoCalls: boolean; weddingId: string; couple: string; guests: Guest[]; invites: InviteOverride[]; events: Ev[]; headcounts: EventHeadcount[] }) {
   const router = useRouter();
+  const canAdd = usePermission("guests.edit_own");
+  const canToggleFamilies = usePermission("guests.edit_all");
+  const editable = new Set(editableIds);
   const [tab, setTab] = useState<"list" | "matrix" | "calls">("matrix");
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [filter, setFilter] = useState({ side: "", q: "" });
@@ -90,7 +94,7 @@ export function GuestsWorkspace({ weddingId, couple, guests, invites, events, he
       </section>
 
       <div className="flex flex-wrap items-center gap-2">
-        {(["matrix", "list", "calls"] as const).filter(t => t !== "calls" || demoCalls).map((t) => (
+        {(["matrix", "list", "calls"] as const).filter(t => (t !== "calls" || demoCalls) && (t !== "list" || canAdd)).map((t) => (
           <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)} className={cx("rounded-full border px-3 py-1.5 text-sm", tab === t ? "border-maroon-600 bg-maroon-600 text-white" : "border-line bg-paper")}>
             {t === "matrix" ? "Who's invited to what" : t === "list" ? "Add or import guests" : "Simulate sample RSVPs"}
           </button>
@@ -118,7 +122,7 @@ export function GuestsWorkspace({ weddingId, couple, guests, invites, events, he
                 ))}
                 <th className="px-2">Last call</th>
               </tr>
-              {groups.length > 0 && (
+              {canToggleFamilies && groups.length > 0 && (
                 <tr className="border-t border-line bg-ivory text-[11px]">
                   <td className="px-3 py-1" colSpan={2}>
                     Toggle a whole family:{" "}
@@ -164,6 +168,7 @@ export function GuestsWorkspace({ weddingId, couple, guests, invites, events, he
                     return (
                       <td key={e.id} className="px-2 text-center">
                         <button
+                          disabled={!editable.has(g.id)}
                           onClick={() => toggle({ guestId: g.id, eventId: e.id, invited: !invited })}
                           className={cx(
                             "h-7 w-7 rounded-md text-xs",

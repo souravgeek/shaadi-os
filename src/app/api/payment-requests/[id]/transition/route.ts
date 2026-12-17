@@ -1,5 +1,5 @@
 import { adminMode, guard } from "@/server/access";
-import { can } from "@/domain/permissions";
+import { allows } from "@/domain/permissions";
 import { BadRequest, Forbidden } from "@/server/errors";
 import { body, handle } from "@/server/http";
 import { listPaymentRequests, paymentAction, viewerActor } from "@/server/services";
@@ -20,7 +20,7 @@ export const POST = handle(async (req, p: { id: string }) => {
   } else {
     const viewer = await guard(pr.weddingId);
     const cap = b.action === "approve" || b.action === "reject" ? "payments.approve" : "payments.pay";
-    if (viewer.readOnly || !can(viewer.role, cap)) throw new Forbidden("Your role can't act on payments. Ask the couple or the primary contact.");
+    if (viewer.readOnly || !allows(viewer, cap)) throw new Forbidden("Your role can't act on payments. Ask the couple or the primary contact.");
     actor = viewerActor(viewer);
   }
   return paymentAction(p.id, b.action, actor, b.method, b.outcome ?? "succeed");

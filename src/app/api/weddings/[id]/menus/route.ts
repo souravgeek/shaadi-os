@@ -1,11 +1,11 @@
 import { guard } from "@/server/access";
-import { can } from "@/domain/permissions";
+import { allows } from "@/domain/permissions";
 import { body, handle } from "@/server/http";
 import { createMenu, menuState } from "@/server/planning";
 export const GET = handle(async (_req, p: { id: string }) => {
   const viewer = await guard(p.id);
   const s = menuState(p.id);
-  if (can(viewer.role, "budget.view")) return s;
+  if (allows(viewer, "budget.view")) return s;
   const { wedding: _w, cateringPlanned: _c, total: _t, ...rest } = s;
   return { ...rest, menus: s.menus.map(({ cost: _x, ...m }) => m) };
 });

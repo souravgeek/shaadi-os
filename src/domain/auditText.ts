@@ -12,6 +12,7 @@ export function describeAudit(a: AuditEntry, couple?: string): string {
   const where = couple ? ` (${couple})` : "";
   const d = a.detail;
   switch (true) {
+    case a.action === "permissions_changed": return `Administrator updated workspace permissions (revision ${a.entityId}). ${d ?? ""}`;
     case a.action === "create" && a.entity === "wedding": return `${who} started planning a new wedding${where}`;
     case a.action === "update" && a.entity === "wedding": {
       const fields = (d ?? "").split(",").map((f) => FIELD[f.trim()] ?? null).filter(Boolean);

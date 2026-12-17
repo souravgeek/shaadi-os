@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { setClockOffset } from "@/domain/dates";
-import { can, roleOf, whoCan, type Capability } from "@/domain/permissions";
+import { allows, grantsFor, roleOf, whoCan, type Capability } from "@/domain/permissions";
 import type { ActorRole, Contact, Side, Wedding } from "@/domain/types";
 import { currentUser } from "./auth";
 import { Forbidden, NotFound } from "./errors";
@@ -25,6 +25,7 @@ export const newKey = () => crypto.randomBytes(18).toString("base64url");
 
 export interface Viewer {
   role: ActorRole;
+  permissions?: Capability[];
   contactId?: string;
   name: string;
   relation?: string;
@@ -66,15 +67,30 @@ export async function forgetKey(weddingId: string) {
   (await cookies()).set(COOKIE_KEYS, Buffer.from(JSON.stringify(keys)).toString("base64url"), { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 400 });
 }
 
-/** A real admin holds the ADMIN_KEY (set it in the hosting environment). */
-/**
- * A real admin either holds ADMIN_KEY, or is signed in with a Google account whose verified email
- * is in ADMIN_EMAILS (Google's own 2-step verification is the second factor).
- */
-export async function isRealAdmin(): Promise<boolean> {
+// An expiring, signed cookie keeps the administrator's key off the device.
+const ADMIN_TTL = 12 * 60 * 60;
+const signature = (key: string, expiry: string) => crypto.createHmac("sha256", key).update("admin-session:" + expiry).digest("hex");
+
+export async function startAdminSession(input: string) {
   const key = process.env.ADMIN_KEY;
-  const got = (await cookies()).get(COOKIE_ADMIN)?.value;
-  if (key && got && got.length === key.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(key))) return true;
+  if (!key || typeof input !== "string" || !crypto.timingSafeEqual(Buffer.from(sha256(input)), Buffer.from(sha256(key)))) return false;
+  const expiry = String(Date.now() + ADMIN_TTL * 1000);
+  (await cookies()).set(COOKIE_ADMIN, expiry + "." + signature(key, expiry), {
+    httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production", path: "/", maxAge: ADMIN_TTL,
+  });
+  return true;
+}
+
+export async function hasAdminSession() {
+  const key = process.env.ADMIN_KEY;
+  const value = (await cookies()).get(COOKIE_ADMIN)?.value;
+  if (!key || !value || !/^\d+\.[a-f0-9]{64}$/.test(value)) return false;
+  const [expiry, signed] = value.split(".");
+  return Number(expiry) > Date.now() && crypto.timingSafeEqual(Buffer.from(signed), Buffer.from(signature(key, expiry)));
+}
+
+export async function isRealAdmin(): Promise<boolean> {
+  if (await hasAdminSession()) return true;
   const allow = (process.env.ADMIN_EMAILS ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
   if (!allow.length) return false;
   const u = await currentUser();
@@ -99,6 +115,12 @@ function personFrom(c: Contact | undefined, via: Viewer["via"], fallbackRole: Ac
 
 /** Resolve the viewer for a wedding from cookies. Returns null when the device has no access. */
 export async function viewerFor(wedding: Wedding, contacts: Contact[]): Promise<Viewer | null> {
+  const viewer = await resolveIdentity(wedding, contacts);
+  if (!viewer) return null;
+  return { ...viewer, permissions: grantsFor(viewer.role, readDB().rolePolicy) };
+}
+
+async function resolveIdentity(wedding: Wedding, contacts: Contact[]): Promise<Viewer | null> {
   const jar = await cookies();
   const persona = jar.get(COOKIE_PERSONA)?.value;
   const owners = contacts.filter((c) => roleOf(c) === "owner");
@@ -143,8 +165,8 @@ export async function guard(weddingId: string, cap?: Capability): Promise<Viewer
   const contacts = db.contacts.filter((c) => c.weddingId === weddingId);
   const viewer = await viewerFor(wedding, contacts);
   if (!viewer) throw new Forbidden("This wedding is private. Ask the couple for an invite link.");
-  if (cap && (viewer.readOnly || !can(viewer.role, cap))) {
-    throw new Forbidden(viewer.readOnly ? "Support view is read-only." : `Your role can't do this. Ask ${whoCan(cap, contacts)}.`);
+  if (cap && (viewer.readOnly || !allows(viewer, cap))) {
+    throw new Forbidden(viewer.readOnly ? "Support view is read-only." : `Your role can't do this. Ask ${whoCan(cap, contacts, db.rolePolicy)}.`);
   }
   return viewer;
 }

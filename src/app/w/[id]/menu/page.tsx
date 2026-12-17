@@ -28,7 +28,7 @@ export default async function MenuPage({ params }: { params: Promise<{ id: strin
       ) : (
         <MenuPlanner
           weddingId={id}
-          menus={s.menus}
+          menus={showMoney ? s.menus : s.menus.map(m => ({ ...m, cost: { ...m.cost, foodPerPlate: 0, food: 0, service: 0, crockery: 0, bar: 0, staff: 0, gst: 0, total: 0, perPlate: 0 } }))}
           unplanned={s.unplannedEvents.map((e) => ({ id: e.id, name: e.name }))}
           items={MENU_ITEMS}
           templates={Object.entries(MENU_TEMPLATES).map(([k, v]) => ({ id: k, label: v.label }))}

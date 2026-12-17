@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Wizard } from "@/components/onboarding/Wizard";
 import { PublicHeader } from "@/components/shell/PublicHeader";
-import { can } from "@/domain/permissions";
+import { allows } from "@/domain/permissions";
 import { pageViewer } from "@/server/access";
 import { configBundle, getWedding } from "@/server/services";
 
@@ -17,7 +17,7 @@ export default async function OnboardingPage({ params, searchParams }: { params:
   }
   const { wedding, viewer } = await pageViewer(id);
   if (!wedding) notFound();
-  if (!viewer || viewer.readOnly || !can(viewer.role, "settings"))
+  if (!viewer || viewer.readOnly || !allows(viewer, "settings"))
     return (<><PublicHeader /><main className="mx-auto max-w-lg px-4 py-20 text-center"><h1 className="font-serif text-3xl">Only the couple can change the setup</h1><p className="mt-2 text-muted">You can still see the plan.</p><Link className="btn-secondary mt-6" href={`/w/${id}`}>Open the plan</Link></main></>);
   const bundle = getWedding(id);
   const { ownerKeyHash: _o, ...w } = bundle.wedding;

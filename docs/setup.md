@@ -121,3 +121,11 @@ Use `/vendor/onboarding` to apply, review status, resubmit or withdraw. Signed-i
 Only a real admin can use the application queue in `/admin?tab=vendors`. Confirm business ownership and the public mobile with the applicant using the private review email before publishing. Changes requested by a reviewer are visible in the applicant portal. Edits require a new review. No identity documents or bank details are collected.
 
 Approved listings appear in real wedding workspaces for the requested category and city. Blocked event dates and insufficient catering or venue capacity exclude a listing. Couples can call or shortlist a partner without sending the couple's personal information. Synthetic vendors, simulated leads and payouts remain isolated. Deleting a listing removes it from future search and hides its phone on existing shortlists, which retain the saved business name and the couple's interaction history.
+
+## Workspace roles and onboarding
+
+The public entry point is `/onboarding`. Signed-in users see the same role tour and consent form at `/account/welcome`. A role selection records a preference only. Membership comes from creating a wedding or accepting a personal invitation. Owners assign collaborators in **Family and settings**.
+
+Open `/admin?tab=permissions` and authenticate with a strong server-only `ADMIN_KEY` or an allowlisted, verified Google account configured through `ADMIN_EMAILS`. Admin key sessions use signed cookies valid for 12 hours. Rotating the key invalidates them. Demo admins can explore an unsaved copy of the defaults.
+
+The panel controls primary contact, family collaborator and coordinator permissions across all weddings. Owners retain setup and deletion rights, support has read-only workspace access and vendor applications do not grant membership. Payment approval and checkout remain restricted to owners and primary contacts. Changes include dependent permissions, so review the pending list before saving. Each save checks the revision and writes an audit entry. New requests use the latest policy. Reload an already-open workspace to refresh its navigation. A role reset takes effect after saving.

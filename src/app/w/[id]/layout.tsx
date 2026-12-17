@@ -1,6 +1,7 @@
+import { PermissionProvider } from "@/components/shell/PermissionProvider";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { can, ROLE_LABEL, roleOf, visibleSections } from "@/domain/permissions";
+import { allows, ROLE_LABEL, roleOf, visibleSections } from "@/domain/permissions";
 import { daysBetween, today } from "@/domain/dates";
 import { AssistantPanel } from "@/components/AssistantPanel";
 import { DemoPanel } from "@/components/shell/DemoPanel";
@@ -44,7 +45,7 @@ export default async function WorkspaceLayout({ children, params }: { children: 
     );
   }
   if (w.onboardingStep < 10) {
-    if (can(viewer.role, "settings")) redirect(`/onboarding/${id}?step=${w.onboardingStep}`);
+    if (allows(viewer, "settings")) redirect(`/onboarding/${id}?step=${w.onboardingStep}`);
   }
   if (!offline && viewer.via === "admin") await transaction(() => mutate((db) => audit(db, { weddingId: id, actor: `admin:${viewer.name}`, action: "view", entity: "wedding", entityId: id })));
   const contacts = readDB().contacts.filter((c) => c.weddingId === id);
@@ -56,17 +57,17 @@ export default async function WorkspaceLayout({ children, params }: { children: 
     <div className={present ? "text-[17px]" : undefined}>
       <WorkspaceShell
         id={id}
-        sections={visibleSections(viewer.role).filter(key => !viewer.readOnly || key !== "communications")}
+        sections={visibleSections(viewer.role, viewer.permissions).filter(key => !viewer.readOnly || key !== "communications")}
         labels={labels}
         tools={<>
           {!viewer.readOnly && <AssistantPanel weddingId={id} />}
           {!offline && w.isDemo && <DemoPanel weddingId={id} daysToGo={daysToGo} clock={clock} present={present} />}
         </>}
-        canSettings={!viewer.readOnly && can(viewer.role, "settings")}
+        canSettings={!viewer.readOnly && allows(viewer, "settings")}
         top={<TopBar account={user ? (user.name ?? "Account") : null} id={id} couple={`${w.coupleNames.bride} & ${w.coupleNames.groom}`} isDemo={!!w.isDemo} daysToGo={daysToGo} lang={lang} readOnly={viewer.readOnly} people={people} viewer={{ name: viewer.name, relation: viewer.relation, roleLabel: ROLE_LABEL[viewer.role] ?? viewer.role, contactId: viewer.contactId, isOwnerView: viewer.via === "owner" }} />}
       >
         {offline && <p role="status" className="mb-4 rounded-lg bg-paper p-3">Storage is temporarily unavailable. You’re viewing sample data. Changes to the plan cannot be saved. <a href={`/w/${id}`} className="underline">Retry</a></p>}
-        {children}
+        <PermissionProvider grants={viewer.readOnly ? [] : viewer.permissions ?? []}>{children}</PermissionProvider>
       </WorkspaceShell>
     </div>
   );

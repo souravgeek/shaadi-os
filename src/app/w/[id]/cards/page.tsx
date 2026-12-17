@@ -1,3 +1,5 @@
+import { allows } from "@/domain/permissions";
+import { notFound } from "next/navigation";
 import { CardMaker } from "@/components/cards/CardMaker";
 import { cityLabel } from "@/domain/config";
 import { pageCtx } from "@/server/page";
@@ -5,7 +7,8 @@ import { readDB } from "@/server/store";
 
 export default async function CardsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { wedding } = await pageCtx(id);
+  const { wedding, viewer } = await pageCtx(id);
+  if (!allows(viewer, "cards.create")) notFound();
   const city = wedding.weddingCity;
   const events = readDB().events.filter(e => e.weddingId === id && e.enabled);
   const occasions = [

@@ -84,10 +84,18 @@ export function AdminLogin() {
   const [key, setKey] = useState("");
   const [err, setErr] = useState("");
   return (
-    <form className="flex items-end gap-2" onSubmit={async (e) => { e.preventDefault(); try { await api("/api/admin/login", "POST", { key }); router.refresh(); } catch (x) { setErr((x as Error).message); } }}>
+    <form className="flex flex-wrap items-end gap-2" onSubmit={async (e) => { e.preventDefault(); try { await api("/api/admin/login", "POST", { key }); router.refresh(); } catch (x) { setErr((x as Error).message); } }}>
       <label><span className="label">Admin key</span><input type="password" className="input w-44" value={key} onChange={(e) => setKey(e.target.value)} /></label>
       <button className="btn-secondary">Sign in</button>
       {err && <span className="text-xs text-risk-600">{err}</span>}
     </form>
   );
+}
+
+export function AdminLogout() {
+  const router = useRouter();
+  return <button className="btn-secondary" onClick={async () => {
+    await api("/api/admin/login", "DELETE");
+    router.refresh();
+  }}>End admin session</button>;
 }

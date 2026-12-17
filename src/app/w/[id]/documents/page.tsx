@@ -1,3 +1,4 @@
+import { allows } from "@/domain/permissions";
 import { notFound } from "next/navigation";
 import reg from "@config/registration.json";
 import { pageCtx } from "@/server/page";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function DocumentsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { wedding, viewer } = await pageCtx(id);
-  if (viewer.role === "family") notFound();
+  if (!allows(viewer, "documents.all")) notFound();
   const interfaith = new Set(wedding.traditionIds).size > 1;
   const acts = [
     ...(wedding.traditionIds.includes("muslim") ? ["muslim"] : []),
