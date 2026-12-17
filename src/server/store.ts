@@ -339,9 +339,9 @@ async function readBackend(b: Backend) {
   }
 }
 
-// React scopes this fallback to one page render. API transactions always use
-// the configured persistent backend, never a sample or a previous snapshot.
-const renderState = cache((): { sample?: DB } => ({}));
+// React scopes this snapshot to one render. Share the page's initial read with
+// child components and helpers. Transactions always use their own ALS copy.
+const renderState = cache((): { sample?: DB; loaded?: DB } => ({}));
 export function sampleForRender() {
   return renderState().sample ??= buildSeedDB(emptyDB());
 }
@@ -372,6 +372,7 @@ export async function loadDB(): Promise<DB> {
     got = await loadOrSeed();
   }
   snapshot = got;
+  renderState().loaded = got.db;
   return got.db;
 }
 
@@ -402,8 +403,9 @@ export async function transaction<T>(fn: () => T | Promise<T>): Promise<T> {
 export function readDB(): DB {
   const c = als.getStore();
   if (c) return c.db;
-  const sample = renderState().sample;
+  const { sample, loaded } = renderState();
   if (sample) return sample;
+  if (loaded) return loaded;
   const b = backend();
   if (b.loadSync) {
     // local and test backends read synchronously, so callers outside a request still work

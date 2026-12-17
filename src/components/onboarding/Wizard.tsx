@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import type { City } from "@/domain/config";
 import type { DateInsight } from "@/domain/dates";
-import type { ResolvedEvent } from "@/domain/templates";
 import type { BudgetBucket, Contact, RoutingRule, TaxonomyTradition, VendorCategory, Wedding, WeddingEvent } from "@/domain/types";
 import { api } from "@/lib/api";
 import { cx, fmtDate, inr, inrShort } from "@/lib/format";
@@ -18,9 +17,16 @@ const STEPS = ["Tradition", "Where you live", "Wedding location", "Budget", "Eve
 const CHAPTER: Record<number, string> = { 1: "Who", 6: "Who", 2: "Where", 3: "Where", 7: "When", 4: "How much", 5: "What", 8: "What", 9: "Review" };
 const friendly = (m: string) => (/fetch|network|Failed/i.test(m) ? "We couldn't reach the server. Your answers are still here; press Continue to try again." : m);
 
-export function Wizard({ config, bundle, initialStep }: { config: Config; bundle?: Bundle; templateEvents?: ResolvedEvent[]; initialStep: number }) {
+export function Wizard({ config, bundle, initialStep }: { config: Config; bundle?: Bundle; initialStep: number }) {
   const router = useRouter();
   const [step, setStep] = useState(Math.min(Math.max(initialStep, 1), 9));
+  const [reached, setReached] = useState(bundle?.wedding.onboardingStep ?? 1);
+  function showStep(next: number) {
+    setStep(next);
+    setError(null);
+    window.history.replaceState(null, "", `?step=${next}`);
+    window.scrollTo(0, 0);
+  }
   const [w, setW] = useState<Partial<Wedding>>(bundle?.wedding ?? { traditionIds: [], communityIds: [], coupleNames: { bride: "", groom: "" } });
   const [events, setEvents] = useState<EditableEvent[]>(bundle?.events ?? []);
   const [contacts, setContacts] = useState<Partial<Contact>[]>(bundle?.contacts.length ? bundle.contacts : defaultContacts(bundle?.wedding));
@@ -67,7 +73,6 @@ export function Wizard({ config, bundle, initialStep }: { config: Config; bundle
         if (!id) {
           const created = await api<Wedding>("/api/weddings", "POST", { bride: w.coupleNames?.bride, groom: w.coupleNames?.groom, traditionIds: w.traditionIds, communityIds: w.communityIds, customTradition: w.customTradition });
           router.replace(`/onboarding/${created.id}?step=2`);
-          router.refresh();
           return;
         }
         await api(`/api/weddings/${id}`, "PATCH", { coupleNames: w.coupleNames, traditionIds: w.traditionIds, communityIds: w.communityIds, customTradition: w.customTradition, onboardingStep: next });
@@ -77,7 +82,7 @@ export function Wizard({ config, bundle, initialStep }: { config: Config; bundle
       } else if (step === 3) {
         if (next > step && w.pincode && !/^[1-9]\d{5}$/.test(w.pincode)) throw new Error("The pincode should be six digits, not starting with 0.");
         await api(`/api/weddings/${id}`, "PATCH", { weddingCity: w.weddingCity, pincode: w.pincode || undefined, area: w.area, state: w.state, isDestination: !!config.cities.find((c) => c.id === w.weddingCity)?.destination, onboardingStep: next });
-        setEvents((ev) => ev.map((e) => ({ ...e, city: e.city || w.weddingCity })));
+        setEvents((ev) => ev.map((e) => ({ ...e, city: e.city || w.weddingCity, pincode: e.pincode || w.pincode })));
       } else if (step === 4) {
         const total = Object.values(w.budgetSplit ?? {}).reduce((a, b) => a + b, 0);
         if (total !== 100) throw new Error(`Budget split adds up to ${total}%. Make it 100% to continue.`);
@@ -109,11 +114,10 @@ export function Wizard({ config, bundle, initialStep }: { config: Config; bundle
           localStorage.removeItem(draftKey);
         } catch {}
         router.push(`/w/${id}?welcome=1`);
-        router.refresh();
         return;
       }
-      setStep(next);
-      router.replace(`/onboarding/${id}?step=${next}`, { scroll: true });
+      setReached(previous => Math.max(previous, next));
+      showStep(next);
     } catch (e) {
       setError(friendly((e as Error).message));
     } finally {
@@ -145,7 +149,6 @@ export function Wizard({ config, bundle, initialStep }: { config: Config; bundle
         await api(`/api/weddings/${wid}`, "PATCH", { mainDate: new Date(Date.now() + 150 * 86_400_000).toISOString().slice(0, 10), datesDecided: true, reanchor: true, onboardingStep: 9 });
         router.push(`/onboarding/${wid}?step=9`);
       }
-      router.refresh();
     } catch (e) {
       setError(friendly((e as Error).message));
       setSaving(false);
@@ -155,21 +158,25 @@ export function Wizard({ config, bundle, initialStep }: { config: Config; bundle
   return (
     <main className="onboarding-wizard mx-auto max-w-3xl px-4 pb-32 pt-6">
       <div className="mb-6">
-        <div className="flex items-center justify-between text-xs text-muted">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted">
           <span>
             <strong className="text-ink">{CHAPTER[step]}</strong> · step {step} of 9 · {STEPS[step - 1]}
           </span>
           <span>{saving ? "Saving…" : "Saved on this device as you type; saved to your plan when you continue"}</span>
         </div>
-        <div className="mt-2 flex gap-1" aria-hidden>
+        <div className="mt-1 flex gap-1">
           {STEPS.map((s, i) => (
             <button
               key={s}
-              disabled={!id || i + 1 > (bundle?.wedding.onboardingStep ?? 1)}
-              onClick={() => setStep(i + 1)}
-              className={cx("h-1.5 flex-1 rounded-full", i + 1 <= step ? "bg-maroon-600" : "bg-line")}
+              aria-label={s}
+              aria-current={step === i + 1 ? "step" : undefined}
+              disabled={saving || !id || i + 1 > reached}
+              onClick={() => showStep(i + 1)}
+              className="group flex h-7 flex-1 items-center"
               title={s}
-            />
+            >
+              <span className={cx("h-1.5 w-full rounded-full transition group-enabled:group-hover:bg-maroon-500", i + 1 <= step ? "bg-maroon-600" : "bg-line")} />
+            </button>
           ))}
         </div>
       </div>
@@ -194,14 +201,14 @@ export function Wizard({ config, bundle, initialStep }: { config: Config; bundle
       {step === 6 && <StepContacts contacts={contacts} setContacts={setContacts} routing={routing} setRouting={setRouting} categories={config.vendorCategories} />}
       {step === 7 && id && <StepDates w={w} set={set} weddingId={id} />}
       {step === 8 && <StepStyle w={w} set={set} />}
-      {step === 9 && <StepReview w={w} events={events} contacts={contacts} config={config} goTo={setStep} ack={ack} setAck={setAck} />}
+      {step === 9 && <StepReview w={w} events={events} contacts={contacts} config={config} goTo={showStep} ack={ack} setAck={setAck} />}
 
       {error && <p role="alert" className="mt-4 rounded-[6px] bg-risk-100 px-3 py-2 text-sm text-risk-600">{error}</p>}
 
       <div className="onboarding-actions fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 py-3">
           {step > 1 && (
-            <button className="btn-secondary" onClick={() => setStep(step - 1)} disabled={saving}>
+            <button className="btn-secondary" onClick={() => showStep(step - 1)} disabled={saving}>
               Back
             </button>
           )}
@@ -229,7 +236,7 @@ function defaultContacts(w?: Wedding): Partial<Contact>[] {
 
 function Step({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
-    <section>
+    <section className="motion-enter">
       <h1 className="font-serif text-2xl font-semibold sm:text-3xl">{title}</h1>
       {sub && <p className="mt-1 text-muted">{sub}</p>}
       <div className="mt-6 space-y-5">{children}</div>

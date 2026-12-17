@@ -8,7 +8,9 @@ import { BRAND } from "@/lib/brand";
 import { fmtDay } from "@/lib/format";
 import { readKeys } from "@/server/access";
 import { currentUser, hasSessionCookie } from "@/server/auth";
-import { loadDB, sampleForRender, StoreUnavailable } from "@/server/store";
+import { sampleSchedules } from "@/server/seed/demo";
+import { WeddingPreview } from "@/components/WeddingPreview";
+import { loadDB, StoreUnavailable } from "@/server/store";
 
 export const dynamic = "force-dynamic";
 
@@ -19,53 +21,41 @@ export default async function Landing() {
   const db = personal ? await loadDB().catch(error => {
     if (!(error instanceof StoreUnavailable)) throw error;
     unavailable = true;
-    return sampleForRender();
-  }) : sampleForRender();
+    return sampleSchedules();
+  }) : sampleSchedules();
   const user = unavailable ? null : await currentUser();
   const mine = db.weddings.filter((w) => !w.isDemo && (keys[w.id] || user?.memberships.some((m) => m.weddingId === w.id)));
-  const demo = db.weddings.find((w) => w.id === "wed_demo_hindu");
-  const demoEvents = demo ? db.events.filter((e) => e.weddingId === demo.id && e.enabled).sort((a, b) => `${a.date}${a.startTime}`.localeCompare(`${b.date}${b.startTime}`)) : [];
-  const days = demo?.mainDate ? daysBetween(today(), demo.mainDate) : undefined;
   const label = (w: (typeof db.weddings)[number]) => w.communityIds.map((c) => TRADITIONS.flatMap((t) => t.communities).find((x) => x.id === c)?.label).filter(Boolean).join(" + ") || w.traditionIds.map((t) => TRADITIONS.find((x) => x.id === t)?.label).join(" + ");
+  const samples = db.weddings.filter(w => w.isDemo).map(w => ({
+    id: w.id,
+    couple: [w.coupleNames.bride, w.coupleNames.groom].join(" & "),
+    location: [label(w), cityLabel(w.weddingCity)].filter(Boolean).join(" · "),
+    days: w.mainDate ? daysBetween(today(), w.mainDate) : undefined,
+    events: db.events.filter(e => e.weddingId === w.id && e.enabled)
+      .sort((a, b) => `${a.date}${a.startTime}`.localeCompare(`${b.date}${b.startTime}`))
+      .map(e => ({
+        name: e.name, color: eventColor(e.templateKey),
+        when: [fmtDay(e.date), e.startTime].filter(Boolean).join(" · "),
+        details: [`${e.guestsBride + e.guestsGroom} guests`, e.venueName, e.dressCode].filter(Boolean).join(" · "),
+      })),
+  }));
   return (
     <>
       <PublicHeader />
       <main className="mx-auto max-w-6xl px-4">
         {unavailable && <p role="status" className="mt-4 rounded-lg bg-paper p-4">We couldn’t load your saved weddings. <a href="/" className="underline">Try again</a></p>}
-        <section className="grid gap-12 py-14 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:py-20">
-          <div>
-            <p className="font-deva text-lg text-maroon-700">{BRAND.hindiTagline}</p>
-            <h1 className="mt-3 font-serif text-5xl leading-[1.05] tracking-tight sm:text-6xl">{BRAND.heroLine}</h1>
-            <p className="mt-4 font-serif text-xl">260 guests, five events, one family WhatsApp group. Here is the plan instead.</p>
-            <p className="mt-4 max-w-xl text-lg text-muted">
-              Tell us your tradition, city and budget. You get your events with times, a checklist worked back from the date, a budget with who pays what, guest lists with RSVPs, rooms and menus that count themselves. The whole family plans in one place, each with their own part.
-            </p>
+        <section className="landing-hero grid items-start gap-9 py-10 sm:py-16 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:py-20">
+          <div className="hero-copy lg:pt-5">
+            <p className="flex items-center gap-3 font-deva text-lg text-maroon-700"><Icon name="flower" size={22} />{BRAND.hindiTagline}</p>
+            <h1 className="mt-5 text-balance font-serif text-[clamp(2.9rem,6vw,5rem)] leading-[1.04] tracking-tight">{BRAND.heroLine}</h1>
+            <p className="mt-5 max-w-lg text-lg leading-relaxed text-muted">From the first guest list to the last dance, plan your events, budget, vendors and rooms together with your family.</p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/onboarding/new" className="btn-primary min-h-12 px-6 text-base">Start planning</Link>
-              <Link href="/w/wed_demo_hindu" className="btn-secondary min-h-12 px-6 text-base">See a sample wedding</Link>
+              <Link href="/onboarding/new" className="btn-primary min-h-12 px-5 text-base">Start planning <Icon name="arrow" /></Link>
+              <Link href="/w/wed_demo_hindu" className="btn-secondary min-h-12 px-5 text-base">See a sample wedding</Link>
             </div>
-            <p className="mt-4 text-sm text-muted">{BRAND.tagline} Free while we're in beta. No sign-up needed to look around.</p>
+            <p className="mt-4 text-sm text-muted">Free during beta. Explore without signing up.</p>
           </div>
-          {demo && (
-            <div className="rounded-[18px] border border-line bg-paper p-6">
-              <div className="flex items-baseline justify-between">
-                <div>
-                  <div className="font-serif text-2xl">{demo.coupleNames.bride} &amp; {demo.coupleNames.groom}</div>
-                  <div className="text-sm text-muted">{label(demo)} · {cityLabel(demo.weddingCity)} · sample wedding</div>
-                </div>
-                {days !== undefined && <div className="text-right"><div className="font-serif text-4xl tnum">{days}</div><div className="text-xs text-muted">days to go</div></div>}
-              </div>
-              <ol className="relative mt-5 ml-1.5 border-l border-line pl-5">
-                {demoEvents.map((e) => (
-                  <li key={e.id} className="relative pb-4 text-sm">
-                    <span className="absolute -left-[26px] top-1 h-3 w-3 rounded-full border-2 border-paper" style={{ background: eventColor(e.templateKey) }} />
-                    <span className="font-medium">{e.name}</span> <span className="text-muted">· {fmtDay(e.date)}{e.startTime ? `, ${e.startTime}` : ""}</span>
-                  </li>
-                ))}
-              </ol>
-              <Link href="/w/wed_demo_hindu" className="mt-2 inline-flex items-center gap-1 text-sm text-maroon-700">Open their plan <Icon name="arrow" size={14} /></Link>
-            </div>
-          )}
+          {samples.length > 0 && <WeddingPreview samples={samples} />}
         </section>
 
         {mine.length > 0 && (

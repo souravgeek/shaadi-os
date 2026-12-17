@@ -21,8 +21,7 @@ export function FeedbackTab() {
     <>
       <button
         onClick={() => { setOpen(true); setState("idle"); setF((x) => ({ ...x, area: x.area || preArea })); }}
-        className="fixed right-0 top-1/2 z-40 hidden -translate-y-1/2 origin-bottom-right -rotate-90 rounded-t-md border border-b-0 border-line bg-paper px-3 py-1.5 text-xs font-medium text-ink shadow-sm md:block"
-        style={{ transform: "translateY(-50%) rotate(-90deg) translateX(50%)" }}
+        className="fixed right-0 top-1/2 z-40 hidden -translate-y-1/2 [writing-mode:vertical-rl] rounded-l-md border border-r-0 border-line bg-paper px-1.5 py-3 text-xs font-medium text-ink shadow-sm md:block"
       >
         Feedback
       </button>

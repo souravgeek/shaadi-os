@@ -39,7 +39,7 @@ export function TaskRow({ task, blocked, overdue, contacts, blockers, canEdit }:
         }}
         className={cx("grid h-6 w-6 shrink-0 place-items-center rounded-[6px] border", status === "done" ? "border-henna-600 bg-henna-600 text-white" : "border-line bg-paper")}
       >
-        {status === "done" && <Icon name="check" size={14} />}
+        {status === "done" && <Icon name="check" className="task-check" size={14} />}
       </button>
       <div className="min-w-0 flex-1">
         <div className={cx("text-sm", status === "done" && "text-muted line-through")}>{task.title}</div>

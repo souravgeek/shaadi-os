@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import type { AssistantReply, ProposedAction } from "@/server/assistant";
 import { api } from "@/lib/api";
+import { Icon } from "./Icon";
 import { cx } from "@/lib/format";
 
 type Turn = { role: "user" | "assistant"; content: string; reply?: AssistantReply };
@@ -61,8 +62,9 @@ export function AssistantPanel({ weddingId }: { weddingId: string }) {
 
   return (
     <>
-      <button onClick={() => setOpen(!open)} className="fixed bottom-20 right-4 z-40 flex items-center gap-2 rounded-full bg-maroon-600 px-4 py-3 text-sm font-medium text-white shadow-lg hover:bg-maroon-700 md:bottom-6" aria-expanded={open}>
-        ✨ {open ? "Close" : "Ask the assistant"}
+      <button onClick={() => setOpen(!open)} className="fixed bottom-20 right-4 z-40 flex items-center gap-2 rounded-full bg-maroon-600 p-3 md:px-4 text-sm font-medium text-white shadow-lg hover:bg-maroon-700 md:bottom-6" aria-expanded={open}>
+        <Icon name={open ? "x" : "sparkle"} size={19} />
+        <span className="max-md:sr-only">{open ? "Close" : "Ask the assistant"}</span>
       </button>
       {open && (
         <div className="fixed inset-x-2 bottom-36 z-40 flex max-h-[70vh] flex-col rounded-2xl border border-line bg-paper shadow-2xl sm:inset-x-auto sm:right-4 sm:w-[400px] md:bottom-20" role="dialog" aria-label="Planning assistant">

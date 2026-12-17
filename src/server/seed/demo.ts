@@ -32,6 +32,12 @@ export function buildSeedDB(db: DB): DB {
   return db;
 }
 
+/** Public previews only need the two schedules, without vendors, guests or payments. */
+export function sampleSchedules() {
+  const samples = [scheduleHindu(), scheduleMuslim()];
+  return { weddings: samples.map(({ w }) => w), events: samples.flatMap(({ events }) => events) };
+}
+
 function baseWedding(p: Partial<Wedding> & Pick<Wedding, "id" | "coupleNames" | "traditionIds" | "communityIds">): Wedding {
   return {
     isDestination: false,
@@ -156,9 +162,8 @@ function assign(tasks: Task[], keys: string[], contactId: string) {
 }
 
 // ------------------------------------------------------------------ Ananya & Rohan
-function seedHinduWedding(db: DB) {
+function scheduleHindu() {
   const id = "wed_demo_hindu";
-  const r = mulberry32(20270310);
   const mainDate = addDays(today(), 84);
   const w = baseWedding({
     id,
@@ -178,7 +183,6 @@ function seedHinduWedding(db: DB) {
     payerSplit: { bride: 50, groom: 40, couple: 10 },
     preferences: { vibe: "royal", palette: "ivory, marigold and rani pink", mustHaves: "Live dhol for the baraat; a Jain counter at every meal", sensitivities: "No alcohol at the pheras" },
   });
-  db.weddings.push(w);
 
   const events = buildEvents({ weddingId: id, traditionIds: w.traditionIds, communityIds: w.communityIds, weddingCity: "jaipur", mainDate, peakGuests: 260, newId: () => newId("ev") });
   const on = new Set(["mehendi", "haldi", "sangeet", "vivah", "reception"]);
@@ -204,6 +208,13 @@ function seedHinduWedding(db: DB) {
   ev("mehendi").dressCode = "Greens and florals";
   ev("vivah").hostSide = "bride";
   ev("reception").hostSide = "groom";
+  return { w, events, mainDate, id, ev };
+}
+
+function seedHinduWedding(db: DB) {
+  const { w, events, mainDate, id, ev } = scheduleHindu();
+  const r = mulberry32(20270310);
+  db.weddings.push(w);
   db.events.push(...events);
 
   // People and roles (Part D §29.2)
@@ -377,9 +388,8 @@ function seedHinduWedding(db: DB) {
 }
 
 // ------------------------------------------------------------------ Zoya & Arman
-function seedMuslimWedding(db: DB) {
+function scheduleMuslim() {
   const id = "wed_demo_muslim";
-  const r = mulberry32(20270704);
   const mainDate = addDays(today(), 200);
   const w = baseWedding({
     id,
@@ -398,9 +408,15 @@ function seedMuslimWedding(db: DB) {
     payerSplit: { bride: 55, groom: 45, couple: 0 },
     preferences: { vibe: "traditional", palette: "emerald and gold", sensitivities: "No music during Maghrib and Isha; halal-certified (zabiha) catering only; separate seating for ladies at the Nikah" },
   });
-  db.weddings.push(w);
   const events = buildEvents({ weddingId: id, traditionIds: w.traditionIds, communityIds: w.communityIds, weddingCity: "hyderabad", mainDate, peakGuests: 250, newId: () => newId("ev") });
   for (const e of events) e.pincode = "500034";
+  return { w, events, mainDate, id };
+}
+
+function seedMuslimWedding(db: DB) {
+  const { w, events, mainDate, id } = scheduleMuslim();
+  const r = mulberry32(20270704);
+  db.weddings.push(w);
   db.events.push(...events);
   const zoya = contact(id, { name: "Zoya Siddiqui", side: "bride", relation: "bride", isOwner: true, role: "owner", planningRoles: ["decision_maker"] });
   const arman = contact(id, { name: "Arman Qureshi", side: "groom", relation: "groom", isOwner: true, role: "owner", planningRoles: ["decision_maker"] });

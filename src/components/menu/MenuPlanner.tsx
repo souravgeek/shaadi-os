@@ -57,7 +57,7 @@ export function MenuPlanner({ weddingId, menus, unplanned, items, templates, cou
         ))}
       </div>
       {m && (
-        <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
+        <div key={m.menu.id} className="motion-enter grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -81,10 +81,10 @@ export function MenuPlanner({ weddingId, menus, unplanned, items, templates, cou
               if (!inMenu.length && !editable) return null;
               return (
                 <section key={cid} className="border-t border-rule pt-3">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold">{clabel}</h3>
                     {editable && available.length > 0 && (
-                      <select aria-label={`Add to ${clabel}`} className="min-h-9 rounded-[6px] border border-line bg-paper px-2 text-xs" value={adding === cid ? "" : ""} onChange={(e) => { if (e.target.value) { setAdding(cid); patch({ itemIds: [...m.menu.itemIds, e.target.value] }); } }}>
+                      <select aria-label={`Add to ${clabel}`} className="min-h-9 max-w-full rounded-[6px] border border-line bg-paper px-2 text-xs" value={adding === cid ? "" : ""} onChange={(e) => { if (e.target.value) { setAdding(cid); patch({ itemIds: [...m.menu.itemIds, e.target.value] }); } }}>
                         <option value="">Add a dish…</option>
                         {available.map((i) => <option key={i.id} value={i.id}>{i.name} ({i.diet.map((d) => DIET[d]).join(", ")}){showMoney ? ` · ${inr(Math.round(i.costPerHead * priceIndex))}` : ""}</option>)}
                       </select>

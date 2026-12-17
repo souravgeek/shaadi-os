@@ -9,7 +9,7 @@ export function ProgressRing({ pct, size = 112, label }: { pct: number; size?: n
     <div className="relative inline-grid place-items-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90" aria-hidden>
         <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--color-rule)" strokeWidth="6" fill="none" />
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--color-maroon-600)" strokeWidth="6" fill="none" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(pct, 100) / 100)} style={{ transition: "stroke-dashoffset 700ms ease" }} />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--color-maroon-600)" strokeWidth="6" fill="none" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(pct, 100) / 100)} className="progress-arc" style={{ "--circumference": c } as React.CSSProperties} />
       </svg>
       <div className="absolute text-center">
         <div className="font-serif text-2xl tnum">{pct}%</div>
@@ -24,7 +24,7 @@ export function BudgetBar({ planned, committed, paid, compact }: { planned: numb
   const max = Math.max(planned, committed, 1);
   const over = committed > planned;
   return (
-    <div className={cx("relative w-full overflow-hidden rounded-full bg-rule", compact ? "h-1.5" : "h-2.5")} role="img" aria-label={`Committed ${Math.round((committed / max) * 100)}% of plan`}>
+    <div className={cx("budget-bar relative w-full overflow-hidden rounded-full bg-rule", compact ? "h-1.5" : "h-2.5")} role="img" aria-label={`Committed ${Math.round((committed / max) * 100)}% of plan`}>
       <div className={cx("absolute inset-y-0 left-0", over ? "bg-risk-600/70" : "bg-marigold-400")} style={{ width: `${(committed / max) * 100}%` }} />
       <div className="absolute inset-y-0 left-0 bg-maroon-600" style={{ width: `${(paid / max) * 100}%` }} />
       {over && <div className="absolute inset-y-0 w-0.5 bg-ink" style={{ left: `${(planned / max) * 100}%` }} title="Planned" />}

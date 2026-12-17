@@ -114,3 +114,91 @@ table {
     padding-bottom: 64px;
   }
 }
+
+/* The same short response for keyboard, pointer and touch controls. */
+:root {
+  --ease-out: cubic-bezier(.2,.75,.25,1);
+  --spring: cubic-bezier(.22,1.45,.46,1);
+}
+button:enabled, summary, select:enabled { cursor: pointer; }
+:where(button, a, summary, [role="menuitem"]) {
+  transition: color 150ms, border-color 150ms, background-color 150ms,
+              box-shadow 180ms, translate 180ms var(--ease-out), scale 160ms var(--spring);
+}
+:where(button, a) > svg {
+  transition: translate 200ms var(--ease-out), rotate 220ms var(--ease-out), scale 200ms var(--spring);
+}
+.workspace nav [aria-current="page"] { background: var(--color-maroon-50); }
+.workspace aside [aria-current="page"] {
+  background: var(--color-maroon-700);
+  box-shadow: 0 3px 9px #6d1a331c;
+}
+.wedding-preview { box-shadow: 0 18px 44px -18px #65243a36, 0 3px 8px #65432609; }
+.preview-list li + li { border-top: 1px solid var(--color-rule); }
+.preview-list button[aria-expanded="true"] { color: var(--color-maroon-700); }
+.event-detail { display: grid; grid-template-rows: 0fr; opacity: 0; }
+.event-detail[aria-hidden="false"] { grid-template-rows: 1fr; opacity: 1; }
+@media (hover: hover) {
+  :is(.btn-primary, .btn-secondary, a.card):hover:not(:disabled) {
+    box-shadow: 0 5px 14px -5px #57243242;
+  }
+  :where(tbody tr, summary):hover { background-color: #b9862a0c; }
+  .workspace aside a:not([aria-current]):hover { color: var(--color-maroon-700); }
+}
+@keyframes rise { from { opacity: .3; translate: 0 10px; } }
+@keyframes unfold { from { opacity: 0; translate: 0 24px; scale: .985; } }
+@keyframes appear { from { opacity: 0; } }
+@keyframes bloom { from { scale: .65; rotate: -24deg; } }
+@keyframes draw-ring { from { stroke-dashoffset: var(--circumference); } }
+@keyframes fill-bar { from { scale: 0 1; } }
+@keyframes pulse { to { opacity: .42; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion-enter, main:not(.onboarding-wizard) > header,
+  .workspace main > div > :is(header, section, .grid, .panel),
+  .onboarding-wizard > section, [role="menu"], [role="alert"], [role="status"].fixed,
+  details[open] > :not(summary) { animation: rise 260ms var(--ease-out); }
+  .workspace main > div > :is(section, .grid):nth-child(2) { animation-delay: 45ms; animation-fill-mode: backwards; }
+  .hero-copy > *, .preview-list li { animation: rise 360ms var(--ease-out) backwards; }
+  .hero-copy > :nth-child(2) { animation-delay: 45ms; }
+  .hero-copy > :nth-child(3) { animation-delay: 90ms; }
+  .hero-copy > :nth-child(n+4) { animation-delay: 135ms; }
+  .wedding-preview { animation: unfold 440ms var(--ease-out); }
+  .rosette { animation: bloom 950ms var(--ease-out); transition: rotate 900ms var(--ease-out); }
+  .wedding-preview:focus-within .rosette { rotate: 18deg; }
+  .event-detail { transition: grid-template-rows 230ms var(--ease-out), opacity 180ms; }
+  :is(.preview-list, header) button[aria-expanded="true"] > .lucide-chevron-down { rotate: 180deg; }
+  [role="dialog"][aria-modal="true"] { animation: appear 160ms ease-out; }
+  [role="dialog"][aria-modal="true"] > :first-child,
+  [role="dialog"]:not([aria-modal="true"]) { animation: unfold 260ms var(--ease-out); }
+  .workspace [aria-current="page"] > svg, .task-check,
+  button[aria-pressed="true"] > svg { animation: bloom 300ms var(--spring); }
+  .progress-arc { animation: draw-ring 750ms var(--ease-out); transition: stroke-dashoffset 450ms var(--ease-out); }
+  .budget-bar > div:not([title]) {
+    transform-origin: left;
+    animation: fill-bar 520ms var(--ease-out);
+    transition: width 350ms var(--ease-out);
+  }
+  .loading-plan { animation: pulse 700ms ease-in-out infinite alternate; }
+  :is(button:enabled, .btn-primary, .btn-secondary, a.card):active { scale: .97; }
+  @media (hover: hover) {
+    :is(.btn-primary, .btn-secondary, a.card):hover:not(:disabled) { translate: 0 -2px; }
+    :is(a, button):hover > .lucide-arrow-right, .workspace aside a:hover > svg { translate: 3px 0; }
+    .preview-switch:hover svg { rotate: -80deg; }
+    .preview-list button:hover > span:first-child { scale: 1.35; }
+    .preview-list button > span:first-child { transition: scale 220ms var(--spring); }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  main > h1, main > form, main > .card, main > section:first-child:not(.landing-hero) {
+    animation: rise 280ms var(--ease-out);
+  }
+  @supports (animation-timeline: view()) {
+    .landing-hero ~ section, main > section[id] {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 18%;
+    }
+  }
+}

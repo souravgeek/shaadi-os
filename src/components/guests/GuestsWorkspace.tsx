@@ -8,6 +8,8 @@ import { api } from "@/lib/api";
 import { cx, fmtDate } from "@/lib/format";
 import { Chip, SectionTitle } from "@/components/ui";
 
+const PAGE_SIZE = 20;
+
 type Ev = { id: string; name: string; date?: string; time?: string; planned: number };
 
 const OUTCOME: Record<string, { label: string; tone: "good" | "risk" | "warn" | "neutral" | "info" }> = {
@@ -23,6 +25,7 @@ const OUTCOME: Record<string, { label: string; tone: "good" | "risk" | "warn" | 
 export function GuestsWorkspace({ weddingId, couple, guests, invites, events, headcounts }: { weddingId: string; couple: string; guests: Guest[]; invites: InviteOverride[]; events: Ev[]; headcounts: EventHeadcount[] }) {
   const router = useRouter();
   const [tab, setTab] = useState<"list" | "matrix" | "calls">("matrix");
+  const [limit, setLimit] = useState(PAGE_SIZE);
   const [filter, setFilter] = useState({ side: "", q: "" });
   const idx = useMemo(() => new Map(invites.map((i) => [`${i.guestId}:${i.eventId}`, i])), [invites]);
   const groups = [...new Set(guests.map((g) => g.group).filter(Boolean))] as string[];
@@ -88,12 +91,12 @@ export function GuestsWorkspace({ weddingId, couple, guests, invites, events, he
 
       <div className="flex flex-wrap items-center gap-2">
         {(["matrix", "list", "calls"] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={cx("rounded-full border px-3 py-1.5 text-sm", tab === t ? "border-maroon-600 bg-maroon-600 text-white" : "border-line bg-paper")}>
+          <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)} className={cx("rounded-full border px-3 py-1.5 text-sm", tab === t ? "border-maroon-600 bg-maroon-600 text-white" : "border-line bg-paper")}>
             {t === "matrix" ? "Who's invited to what" : t === "list" ? "Add or import guests" : "AI RSVP calls"}
           </button>
         ))}
-        <input className="input ml-auto w-44 py-1.5" placeholder="Search guests" value={filter.q} onChange={(e) => setFilter({ ...filter, q: e.target.value })} />
-        <select className="input w-auto py-1.5" value={filter.side} onChange={(e) => setFilter({ ...filter, side: e.target.value })} aria-label="Side filter">
+        <input className="input ml-auto w-44 py-1.5" placeholder="Search guests" value={filter.q} onChange={(e) => { setLimit(PAGE_SIZE); setFilter({ ...filter, q: e.target.value }); }} />
+        <select className="input w-auto py-1.5" value={filter.side} onChange={(e) => { setLimit(PAGE_SIZE); setFilter({ ...filter, side: e.target.value }); }} aria-label="Side filter">
           <option value="">Both sides</option>
           <option value="bride">Bride side</option>
           <option value="groom">Groom side</option>
@@ -101,7 +104,8 @@ export function GuestsWorkspace({ weddingId, couple, guests, invites, events, he
       </div>
 
       {tab === "matrix" && (
-        <section className="card overflow-x-auto p-0 sm:p-0">
+        <section className="card motion-enter p-0 sm:p-0">
+          <div className="overflow-x-auto rounded-t-[10px]">
           <table className="w-full min-w-[720px] text-sm">
             <thead className="sticky top-0 bg-paper text-left text-xs text-muted">
               <tr>
@@ -140,7 +144,7 @@ export function GuestsWorkspace({ weddingId, couple, guests, invites, events, he
               )}
             </thead>
             <tbody>
-              {shown.map((g) => (
+              {shown.slice(0, limit).map((g) => (
                 <tr key={g.id} className="border-t border-line">
                   <td className="px-3 py-2">
                     <div className="font-medium">
@@ -178,6 +182,11 @@ export function GuestsWorkspace({ weddingId, couple, guests, invites, events, he
               ))}
             </tbody>
           </table>
+          </div>
+          <div className="flex items-center justify-between gap-2 border-t border-rule px-3 py-2 text-sm">
+            <span role="status">{shown.length ? `Showing ${Math.min(shown.length, limit)} of ${shown.length} guests` : "No guests match these filters"}</span>
+            {shown.length > limit && <button className="btn-secondary" onClick={() => setLimit(n => n + PAGE_SIZE)}>Show more guests</button>}
+          </div>
           <p className="px-3 py-2 text-xs text-muted">• invited, awaiting RSVP · number = confirmed people · ? maybe · ✕ declined · – not invited</p>
         </section>
       )}

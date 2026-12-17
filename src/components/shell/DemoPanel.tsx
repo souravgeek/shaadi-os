@@ -43,7 +43,7 @@ export function DemoPanel({ weddingId, daysToGo, clock, present }: { weddingId: 
           <Icon name="wand" size={14} /> Demo
         </button>
       ) : (
-        <div className="w-80 rounded-[10px] border border-line bg-paper p-4 shadow-xl" role="dialog" aria-label="Demo panel">
+        <div className="max-h-[75dvh] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-[10px] border border-line bg-paper p-4 shadow-xl" role="dialog" aria-label="Demo panel">
           <div className="flex items-center justify-between">
             <div className="font-serif text-lg">Demo panel</div>
             <button className="btn-ghost min-h-8 px-2" onClick={() => setOpen(false)} aria-label="Close demo panel"><Icon name="x" /></button>

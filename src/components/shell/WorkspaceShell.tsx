@@ -31,7 +31,7 @@ export function WorkspaceShell({ id, sections, labels, canSettings, children, to
   const active = (p: string) => (p === "" ? path === base : path?.startsWith(base + p));
   const groups: ["plan" | "people" | "run", string][] = [["plan", labels["nav.group.plan"]], ["people", labels["nav.group.people"]], ["run", labels["nav.group.run"]]];
   return (
-    <div className="min-h-screen">
+    <div className="workspace min-h-screen">
       {top}
       <div className="mx-auto flex max-w-[1320px] gap-8 px-4 pb-28 pt-5 md:pb-12">
         <aside className="sticky top-16 hidden h-fit w-48 shrink-0 md:block" aria-label="Workspace">
@@ -57,14 +57,14 @@ export function WorkspaceShell({ id, sections, labels, canSettings, children, to
         {MOBILE.filter((k) => k === "more" || sections.includes(k as Section)).map((k) => {
           if (k === "more")
             return (
-              <button key="more" onClick={() => setMore(true)} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] text-muted">
+              <button key="more" aria-expanded={more} onClick={() => setMore(true)} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] text-muted">
                 <Icon name="menu" size={20} />
                 {labels["nav.more"]}
               </button>
             );
           const i = ITEMS.find((x) => x.key === k)!;
           return (
-            <Link key={k} href={base + i.path} className={cx("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px]", active(i.path) ? "text-maroon-700" : "text-muted")}>
+            <Link key={k} aria-current={active(i.path) ? "page" : undefined} href={base + i.path} className={cx("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px]", active(i.path) ? "text-maroon-700" : "text-muted")}>
               <Icon name={i.icon} size={20} />
               {labels[`nav.${k}`]}
             </Link>
@@ -72,8 +72,12 @@ export function WorkspaceShell({ id, sections, labels, canSettings, children, to
         })}
       </nav>
       {more && (
-        <div className="fixed inset-0 z-40 bg-ink/30 md:hidden" onClick={() => setMore(false)}>
-          <div className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-paper p-4" onClick={(e) => e.stopPropagation()}>
+        <div role="dialog" aria-label={labels["nav.more"]} aria-modal="true" onKeyDown={e => { if (e.key === "Escape") setMore(false); }} className="fixed inset-0 z-50 bg-ink/30 md:hidden" onClick={() => setMore(false)}>
+          <div className="absolute inset-x-0 bottom-0 max-h-[90dvh] overflow-y-auto rounded-t-2xl bg-paper p-4" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-2 flex items-center justify-between">
+              <strong>{labels["nav.more"]}</strong>
+              <button autoFocus className="btn-ghost" aria-label="Close" onClick={() => setMore(false)}><Icon name="x" /></button>
+            </div>
             <div className="grid grid-cols-3 gap-2">
               {items.map((i) => (
                 <Link key={i.key} href={base + i.path} onClick={() => setMore(false)} className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg border border-line text-xs">

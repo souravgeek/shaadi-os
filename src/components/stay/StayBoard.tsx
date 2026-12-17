@@ -77,7 +77,7 @@ export function StayBoard({ weddingId, grid, hotels, households, allocations, li
               <h2 className="font-serif text-xl">Allocation</h2>
               {canManage && hotels.length > 0 && <button className="btn-primary" disabled={busy} onClick={() => call(async () => { const r = await api<{ placed: number; unplaced: string[] }>(`/api/weddings/${weddingId}/rooms`, "POST", { action: "auto" }); return `${r.placed} households placed${r.unplaced.length ? `; ${r.unplaced.length} still need rooms` : ""}. Elders and families with children went first; households stay together.`; })}><Icon name="wand" size={14} />Auto-allocate</button>}
             </div>
-            <div className="mt-3 grid gap-4 md:grid-cols-3">
+            <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <div onDragOver={(e) => e.preventDefault()} onDrop={() => drag && move(drag, null)} className="rounded-[10px] border border-dashed border-line p-3">
                 <h3 className="text-sm font-semibold">Waiting for a room ({unplaced.length})</h3>
                 <ul className="mt-2 space-y-1.5">{unplaced.map(card)}</ul>
