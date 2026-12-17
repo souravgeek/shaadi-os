@@ -14,7 +14,7 @@ import { currentUser } from "@/server/auth";
 
 export const dynamic = "force-dynamic";
 
-const NAV_KEYS = ["nav.home", "nav.events", "nav.vendors", "nav.guests", "nav.stay", "nav.menu", "nav.budget", "nav.checklist", "nav.documents", "nav.dayof", "nav.settings", "nav.more", "nav.group.plan", "nav.group.people", "nav.group.run"] as const;
+const NAV_KEYS = ["nav.home", "nav.events", "nav.vendors", "nav.guests", "nav.cards", "nav.stay", "nav.menu", "nav.budget", "nav.checklist", "nav.documents", "nav.dayof", "nav.settings", "nav.more", "nav.group.plan", "nav.group.people", "nav.group.run"] as const;
 
 export default async function WorkspaceLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params;

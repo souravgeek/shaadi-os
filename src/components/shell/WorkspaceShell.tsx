@@ -14,6 +14,7 @@ const ITEMS: { key: Section | "settings"; path: string; icon: IconName; group: "
   { key: "budget", path: "/budget", icon: "rupee", group: "plan" },
   { key: "checklist", path: "/checklist", icon: "tasks", group: "plan" },
   { key: "guests", path: "/guests", icon: "users", group: "people" },
+  { key: "cards", path: "/cards", icon: "mail", group: "people" },
   { key: "stay", path: "/stay", icon: "bed", group: "people" },
   { key: "menu", path: "/menu", icon: "food", group: "people" },
   { key: "documents", path: "/documents", icon: "file", group: "run" },

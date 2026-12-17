@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { headers } from "next/headers";
 import { GuestsWorkspace } from "@/components/guests/GuestsWorkspace";
 import { GuestTools } from "@/components/guests/GuestTools";
@@ -33,6 +34,7 @@ export default async function GuestsPage({ params }: { params: Promise<{ id: str
   };
   return (
     <div className="space-y-8">
+      <Link className="btn-secondary" href={`/w/${id}/cards`}>Make an invitation or card</Link>
       <GuestTools
         weddingId={id}
         capacity={s.capacity}
