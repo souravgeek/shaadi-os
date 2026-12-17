@@ -9,7 +9,7 @@ import { WorkspaceShell } from "@/components/shell/WorkspaceShell";
 import { PublicHeader } from "@/components/shell/PublicHeader";
 import { session } from "@/lib/session";
 import { workspace } from "@/server/page";
-import { audit, mutate, readDB, transaction } from "@/server/store";
+import { audit, mutate, readDB, StoreUnavailable, transaction } from "@/server/store";
 import { currentUser } from "@/server/auth";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,18 @@ const NAV_KEYS = ["nav.home", "nav.events", "nav.vendors", "nav.guests", "nav.ca
 
 export default async function WorkspaceLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { wedding: w, viewer } = await workspace(id);
+  const state = await workspace(id).catch(error => {
+    if (!(error instanceof StoreUnavailable)) throw error;
+    return null;
+  });
+  if (!state) return (
+    <main className="mx-auto max-w-lg px-4 py-20 text-center">
+      <h1 className="font-serif text-3xl">We couldn’t load your wedding</h1>
+      <p className="my-4">Storage is temporarily unavailable. Please try again in a moment.</p>
+      <a className="btn-primary" href={`/w/${id}`}>Try again</a>
+    </main>
+  );
+  const { wedding: w, viewer, offline } = state;
   const { t, lang, present, clock } = await session();
   if (!viewer) {
     return (
@@ -35,7 +46,7 @@ export default async function WorkspaceLayout({ children, params }: { children: 
   if (w.onboardingStep < 10) {
     if (can(viewer.role, "settings")) redirect(`/onboarding/${id}?step=${w.onboardingStep}`);
   }
-  if (viewer.via === "admin") await transaction(() => mutate((db) => audit(db, { weddingId: id, actor: `admin:${viewer.name}`, action: "view", entity: "wedding", entityId: id })));
+  if (!offline && viewer.via === "admin") await transaction(() => mutate((db) => audit(db, { weddingId: id, actor: `admin:${viewer.name}`, action: "view", entity: "wedding", entityId: id })));
   const contacts = readDB().contacts.filter((c) => c.weddingId === id);
   const user = await currentUser();
   const people = contacts.map((c) => ({ id: c.id, name: c.name, relation: c.relation, role: roleOf(c), roleLabel: ROLE_LABEL[roleOf(c)] }));
@@ -50,10 +61,11 @@ export default async function WorkspaceLayout({ children, params }: { children: 
         canSettings={!viewer.readOnly && can(viewer.role, "settings")}
         top={<TopBar account={user ? (user.name ?? "Account") : null} id={id} couple={`${w.coupleNames.bride} & ${w.coupleNames.groom}`} isDemo={!!w.isDemo} daysToGo={daysToGo} lang={lang} readOnly={viewer.readOnly} people={people} viewer={{ name: viewer.name, relation: viewer.relation, roleLabel: ROLE_LABEL[viewer.role] ?? viewer.role, contactId: viewer.contactId, isOwnerView: viewer.via === "owner" }} />}
       >
+        {offline && <p role="status" className="mb-4 rounded-lg bg-paper p-3">Storage is temporarily unavailable. You’re viewing sample data. Changes to the plan cannot be saved. <a href={`/w/${id}`} className="underline">Retry</a></p>}
         {children}
       </WorkspaceShell>
       {!viewer.readOnly && <AssistantPanel weddingId={id} />}
-      {w.isDemo && <DemoPanel weddingId={id} daysToGo={daysToGo} clock={clock} present={present} />}
+      {!offline && w.isDemo && <DemoPanel weddingId={id} daysToGo={daysToGo} clock={clock} present={present} />}
     </div>
   );
 }

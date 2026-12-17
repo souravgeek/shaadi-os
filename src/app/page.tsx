@@ -7,16 +7,21 @@ import { eventColor } from "@/lib/eventColor";
 import { BRAND } from "@/lib/brand";
 import { fmtDay } from "@/lib/format";
 import { readKeys } from "@/server/access";
-import { currentUser } from "@/server/auth";
-import { loadDB, readDB } from "@/server/store";
+import { currentUser, hasSessionCookie } from "@/server/auth";
+import { loadDB, sampleForRender, StoreUnavailable } from "@/server/store";
 
 export const dynamic = "force-dynamic";
 
 export default async function Landing() {
-  await loadDB();
-  const db = readDB();
   const keys = await readKeys();
-  const user = await currentUser();
+  const personal = Object.keys(keys).length > 0 || await hasSessionCookie();
+  let unavailable = false;
+  const db = personal ? await loadDB().catch(error => {
+    if (!(error instanceof StoreUnavailable)) throw error;
+    unavailable = true;
+    return sampleForRender();
+  }) : sampleForRender();
+  const user = unavailable ? null : await currentUser();
   const mine = db.weddings.filter((w) => !w.isDemo && (keys[w.id] || user?.memberships.some((m) => m.weddingId === w.id)));
   const demo = db.weddings.find((w) => w.id === "wed_demo_hindu");
   const demoEvents = demo ? db.events.filter((e) => e.weddingId === demo.id && e.enabled).sort((a, b) => `${a.date}${a.startTime}`.localeCompare(`${b.date}${b.startTime}`)) : [];
@@ -26,6 +31,7 @@ export default async function Landing() {
     <>
       <PublicHeader />
       <main className="mx-auto max-w-6xl px-4">
+        {unavailable && <p role="status" className="mt-4 rounded-lg bg-paper p-4">We couldn’t load your saved weddings. <a href="/" className="underline">Try again</a></p>}
         <section className="grid gap-12 py-14 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:py-20">
           <div>
             <p className="font-deva text-lg text-maroon-700">{BRAND.hindiTagline}</p>

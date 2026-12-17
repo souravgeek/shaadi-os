@@ -33,6 +33,10 @@ const hmac = (s: string) => crypto.createHmac("sha256", secret()).update(s).dige
 const safeEq = (a: string, b: string) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 // ---------------------------------------------------------------- sessions
+export async function hasSessionCookie() {
+  return (await cookies()).has(SESSION);
+}
+
 export async function currentUser(): Promise<User | null> {
   const raw = (await cookies()).get(SESSION)?.value;
   if (!raw) return null;

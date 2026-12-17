@@ -3,7 +3,7 @@ import { LeadError } from "@/domain/leads";
 import { PaymentError } from "@/domain/payments";
 import { applyClock } from "./access";
 import { BadRequest, Forbidden, NotFound } from "./errors";
-import { transaction } from "./store";
+import { StoreUnavailable, transaction } from "./store";
 
 const SECRET_KEYS = new Set(["ownerKeyHash", "inviteKeyHash", "secret"]);
 
@@ -26,7 +26,8 @@ export function handle<P extends Record<string, string>>(fn: (req: Request, para
     } catch (e) {
       const err = e as Error;
       const status =
-        e instanceof NotFound ? 404
+        e instanceof StoreUnavailable ? 503
+        : e instanceof NotFound ? 404
         : e instanceof Forbidden ? 403
         : e instanceof PaymentError ? (err as PaymentError).code === "illegal_transition" ? 409 : (err as PaymentError).code === "missing_method" ? 400 : 403
         : e instanceof LeadError ? (err as LeadError).code === "no_consent" ? 422 : 409

@@ -5,9 +5,9 @@ import { pageViewer } from "./access";
 
 /** Per-request workspace context for server pages: data loaded once, viewer resolved once. */
 export const workspace = cache(async (id: string) => {
-  const { wedding, viewer } = await pageViewer(id);
+  const { wedding, viewer, offline } = await pageViewer(id);
   if (!wedding) notFound();
-  return { wedding, viewer };
+  return { wedding, viewer, offline };
 });
 
 /** Use in pages: guarantees access (the layout already showed the "private" screen otherwise). */

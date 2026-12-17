@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { AsyncLocalStorage } from "node:async_hooks";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -232,19 +233,33 @@ function netlifyBackend(fallback: () => Backend): Backend {
 }
 
 function postgresBackend(url: string): Backend {
-  let pool: import("pg").Pool | null = null;
-  const conn = async () => {
-    if (pool) return pool;
+  let ready: Promise<import("pg").Pool> | undefined;
+  async function connect() {
     const pg = await import("pg");
     const Pool = pg.Pool ?? pg.default.Pool;
-    pool = new Pool({ connectionString: url, max: 3, ssl: /localhost|127\.0\.0\.1/.test(url) ? undefined : { rejectUnauthorized: false } });
-    await pool.query("create table if not exists shaadi_store (key text primary key, doc jsonb not null, version bigint not null, updated_at timestamptz not null default now())");
+    const pool = new Pool({
+      connectionString: url, max: 3, connectionTimeoutMillis: 4000, query_timeout: 5000,
+      ssl: /localhost|127\.0\.0\.1/.test(url) ? undefined : { rejectUnauthorized: false },
+    });
+    // Idle sockets can be closed by a pooler between serverless invocations.
+    pool.on("error", (error) => console.warn("Postgres idle connection closed", error.name));
     return pool;
-  };
+  }
+  const conn = () => ready ??= connect().catch(error => {
+    ready = undefined;
+    throw error;
+  });
   return {
     name: "postgres",
     async load() {
-      const r = await (await conn()).query("select doc, version from shaadi_store where key = $1", [KEY]);
+      const pool = await conn();
+      const select = () => pool.query("select doc, version from shaadi_store where key = $1", [KEY]);
+      const r = await select().catch(async error => {
+        // Only run DDL on a genuinely new database, never on every cold start.
+        if (error.code !== "42P01") throw error;
+        await pool.query("create table if not exists shaadi_store (key text primary key, doc jsonb not null, version bigint not null, updated_at timestamptz not null default now())");
+        return select();
+      });
       return r.rows[0] ? { db: normalise(r.rows[0].doc), version: String(r.rows[0].version) } : null;
     },
     async save(doc, prev) {
@@ -290,10 +305,39 @@ let snapshot: Loaded | null = null;
 
 const DEMO_MAX_AGE_DAYS = 7;
 
+export class StoreUnavailable extends Error {}
+
+// Blobs can retry for longer than a Netlify invocation. Stop waiting for a read
+// before that deadline. A late result must never seed, replace or mutate data.
+async function readBackend(b: Backend) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      b.load(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("ReadTimeout")), 6000);
+      }),
+    ]);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException)?.code;
+    console.error("Storage read failed", b.name, code ?? (error instanceof Error && error.message === "ReadTimeout" ? "ReadTimeout" : "ConnectionError"));
+    throw new StoreUnavailable("Wedding storage is temporarily unavailable. Please try again.");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// React scopes this fallback to one page render. API transactions always use
+// the configured persistent backend, never a sample or a previous snapshot.
+const renderState = cache((): { sample?: DB } => ({}));
+export function sampleForRender() {
+  return renderState().sample ??= buildSeedDB(emptyDB());
+}
+
 async function loadOrSeed(): Promise<Loaded> {
   const b = backend();
   for (let i = 0; i < 3; i++) {
-    const got = await b.load();
+    const got = await readBackend(b);
     if (got) return got;
     const seeded = buildSeedDB(emptyDB());
     const v = await b.save(seeded, null);
@@ -304,7 +348,7 @@ async function loadOrSeed(): Promise<Loaded> {
 
 /** Load once per render if nothing is loaded yet (headers, small server components). */
 export async function ensureLoaded() {
-  if (!als.getStore() && !snapshot) await loadDB();
+  if (!als.getStore() && !renderState().sample && !snapshot) await loadDB();
 }
 
 /** Load the latest data for a page render. Refreshes the shared demo weddings once a week. */
@@ -346,6 +390,8 @@ export async function transaction<T>(fn: () => T | Promise<T>): Promise<T> {
 export function readDB(): DB {
   const c = als.getStore();
   if (c) return c.db;
+  const sample = renderState().sample;
+  if (sample) return sample;
   const b = backend();
   if (b.loadSync) {
     // local and test backends read synchronously, so callers outside a request still work

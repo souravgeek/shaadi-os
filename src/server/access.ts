@@ -5,7 +5,7 @@ import { can, roleOf, whoCan, type Capability } from "@/domain/permissions";
 import type { ActorRole, Contact, Side, Wedding } from "@/domain/types";
 import { currentUser } from "./auth";
 import { Forbidden, NotFound } from "./errors";
-import { loadDB, readDB } from "./store";
+import { loadDB, readDB, sampleForRender, StoreUnavailable } from "./store";
 
 /**
  * Who is looking at a wedding, and as which role.
@@ -151,12 +151,18 @@ export async function guard(weddingId: string, cap?: Capability): Promise<Viewer
 
 /** For pages: load data, then resolve access. */
 export async function pageViewer(weddingId: string) {
-  await loadDB();
+  let offline = false;
+  const db = await loadDB().catch(error => {
+    if (!(error instanceof StoreUnavailable) || !isDemoId(weddingId)) throw error;
+    offline = true;
+    return sampleForRender();
+  });
   await applyClock(weddingId);
-  const db = readDB();
   const wedding = db.weddings.find((w) => w.id === weddingId);
   if (!wedding) return { wedding: undefined, viewer: null };
-  return { wedding, viewer: await viewerFor(wedding, db.contacts.filter((c) => c.weddingId === weddingId)) };
+  const viewer = await viewerFor(wedding, db.contacts.filter((c) => c.weddingId === weddingId));
+  if (offline && viewer) viewer.readOnly = true;
+  return { wedding, viewer, offline };
 }
 
 /** Time travel only ever applies inside the shared demo weddings. */

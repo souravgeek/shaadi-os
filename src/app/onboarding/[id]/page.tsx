@@ -6,7 +6,6 @@ import { can } from "@/domain/permissions";
 import { resolveEvents } from "@/domain/templates";
 import { pageViewer } from "@/server/access";
 import { configBundle, getWedding } from "@/server/services";
-import { loadDB } from "@/server/store";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +14,6 @@ export default async function OnboardingPage({ params, searchParams }: { params:
   const { step } = await searchParams;
   const config = configBundle();
   if (id === "new") {
-    await loadDB();
     return (<><PublicHeader /><Wizard config={config} initialStep={1} /></>);
   }
   const { wedding, viewer } = await pageViewer(id);
