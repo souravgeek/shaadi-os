@@ -89,14 +89,14 @@ export function LiveSearch({ weddingId, categoryId, categoryLabel, pincode: init
               <li key={l.id} className="py-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{l.name}</span>
-                  <span className="chip border border-line text-muted">{l.source === "manual" ? "Added by you" : "Public listing"}</span>
+                  <span className="chip border border-line text-muted">{l.source === "manual" ? "Added by you" : l.source === "partner" ? "Taiyaari listing" : "Public listing"}</span>
                   <span className="chip bg-rule">{l.status.replace("_", " ")}</span>
                   {l.quoteAmount && showMoney && <span className="tnum text-muted">Quote {inr(l.quoteAmount)}</span>}
                   {l.invitedAt && <span className="text-xs text-muted">Invite recorded: awaiting vendor</span>}
                   <span className="ml-auto flex flex-wrap gap-1">
                     {l.phone && <a className="btn-ghost min-h-8 px-2 text-xs" href={`tel:${l.phone.replace(/\s/g, "")}`} onClick={() => log(l.id, "called")}><Icon name="phone" size={12} />Call</a>}
                     {canShortlist && <button className="btn-ghost min-h-8 px-2 text-xs" onClick={() => setLogFor(logFor === l.id ? null : l.id)}>Log</button>}
-                    {canShortlist && l.source !== "manual" && !l.invitedAt && <button className="btn-ghost min-h-8 px-2 text-xs" onClick={() => log(l.id, "invited")}>Invite to Taiyaari</button>}
+                    {canShortlist && l.source !== "manual" && l.source !== "partner" && !l.invitedAt && <button className="btn-ghost min-h-8 px-2 text-xs" onClick={() => log(l.id, "invited")}>Invite to Taiyaari</button>}
                     {canShortlist && <button className="btn-ghost min-h-8 px-2 text-xs" aria-label={`Remove ${l.name}`} onClick={() => act(() => api(`/api/weddings/${weddingId}/listings/${l.id}`, "DELETE"))}><Icon name="x" size={12} /></button>}
                   </span>
                 </div>

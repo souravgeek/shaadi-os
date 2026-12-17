@@ -16,6 +16,8 @@ export default function Privacy() {
         <p>We count what people do in the product (for example "a guest list was imported") to improve it. These counts are stored on our own server, contain no names, phone numbers or free text, and use no tracking cookies or third-party analytics.</p>
         <h2 className="font-serif text-2xl">Maps and vendor search</h2>
         <p>Vendor search sends only the pincode and category to the map provider (OpenStreetMap, or Google Maps if enabled). Results from Google Maps are covered by Google's terms and privacy policy and are not stored.</p>
+        <h2 className="font-serif text-2xl">Vendor applications</h2>
+        <p>Your browser saves an unfinished listing for up to seven days, excluding the contact fields. When you apply, we store your profile for review. Your contact name, review email, business pincode and unavailable dates stay private. Approved listings show your business phone, service areas, portfolio and offers to matching wedding plans. You can edit or delete your application in the vendor portal. Applications submitted without an account rely on a private browser cookie for access.</p>
         <h2 className="font-serif text-2xl">Payments</h2>
         <p>Platform payments are simulated test payments: no card, UPI or bank details are collected and no money moves. Payments you log as made outside are just notes in your plan.</p>
         <h2 className="font-serif text-2xl">Your rights</h2>

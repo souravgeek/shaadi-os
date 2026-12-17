@@ -523,7 +523,7 @@ export type ListingStatus = "shortlisted" | "called" | "messaged" | "visited" | 
 export interface ListingRecord {
   id: string;
   weddingId: string;
-  source: "osm" | "google" | "manual";
+  source: "osm" | "google" | "manual" | "partner";
   sourceId: string;
   categoryId: string;
   /** Stored for OpenStreetMap (ODbL) and manual entries only; Google content is fetched fresh. */

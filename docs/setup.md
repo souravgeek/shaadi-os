@@ -113,3 +113,11 @@ Under **Automations**, enable the desired rules and save the schedule. Select a 
 For unattended simulations, set a random server-only `COMMUNICATIONS_CRON_SECRET` and configure a trusted scheduler to POST to `/api/communications/schedule` every 15 minutes over HTTPS. Supply `Authorization: Bearer <secret>` from the scheduler's secret store. Without the secret, requests are rejected. The endpoint processes all enabled weddings, running each due rule once per Indian calendar day at or after the selected hour and before 20:00 IST. Missed days are skipped. Use persistent storage shared by the scheduler and web app. Demo time travel does not advance the scheduler.
 
 There is no live delivery switch. Live operation requires provider integration, verified channel consent and opt-out handling, delivery callbacks and a separate approval process.
+
+## Vendor applications
+
+Use `/vendor/onboarding` to apply, review status, resubmit or withdraw. Signed-in applications belong to the account. Anonymous applicants need their original browser cookie. Drafts are local to this browser and exclude contact fields. An application covers one primary service, its service cities, optional blocked dates and up to three packages or a custom quote.
+
+Only a real admin can use the application queue in `/admin?tab=vendors`. Confirm business ownership and the public mobile with the applicant using the private review email before publishing. Changes requested by a reviewer are visible in the applicant portal. Edits require a new review. No identity documents or bank details are collected.
+
+Approved listings appear in real wedding workspaces for the requested category and city. Blocked event dates and insufficient catering or venue capacity exclude a listing. Couples can call or shortlist a partner without sending the couple's personal information. Synthetic vendors, simulated leads and payouts remain isolated. Deleting a listing removes it from future search and hides its phone on existing shortlists, which retain the saved business name and the couple's interaction history.

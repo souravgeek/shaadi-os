@@ -38,7 +38,7 @@ export function PublicFooter() {
         <Link href="/guide" className="hover:text-ink">Product guide</Link>
         <Link href="/ideas" className="hover:text-ink">Ideas board</Link>
         <Link href="/privacy" className="hover:text-ink">Privacy and terms</Link>
-        <Link href="/vendor" className="hover:text-ink">Vendor portal (sample)</Link>
+        <Link href="/vendor" className="hover:text-ink">Vendor portal</Link>
       </div>
     </footer>
   );

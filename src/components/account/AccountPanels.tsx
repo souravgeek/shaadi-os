@@ -8,7 +8,7 @@ const WHO: [string, string, string][] = [
   ["couple", "We're getting married", "Start your plan"],
   ["family", "I'm helping a family member", "Join their plan with your invite link"],
   ["planner", "I'm a wedding planner", "Plan for a couple"],
-  ["vendor", "I'm a vendor", "See the vendor portal"],
+  ["vendor", "I'm a vendor", "List your business"],
 ];
 
 export function Welcome({ initialName, done }: { initialName: string; done: boolean }) {

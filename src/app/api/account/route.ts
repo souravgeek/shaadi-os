@@ -3,6 +3,7 @@ import { body, handle } from "@/server/http";
 import { currentUser, endSession } from "@/server/auth";
 import { Forbidden } from "@/server/errors";
 import { deleteWedding, exportWedding } from "@/server/services";
+import { myApplication } from "@/server/vendorApplications";
 import { mutate, readDB, track } from "@/server/store";
 const me = async () => {
   const u = await currentUser();
@@ -23,7 +24,7 @@ export const PATCH = handle(async (req) => {
 // Export my data: the account plus every wedding it owns.
 export const GET = handle(async () => {
   const u = await me();
-  const out = { account: { ...u }, weddings: u.memberships.filter((m) => m.kind === "owner" && readDB().weddings.some((w) => w.id === m.weddingId)).map((m) => exportWedding(m.weddingId)) };
+  const out = { vendorApplication: myApplication({ userId: u.id }), account: { ...u }, weddings: u.memberships.filter((m) => m.kind === "owner" && readDB().weddings.some((w) => w.id === m.weddingId)).map((m) => exportWedding(m.weddingId)) };
   return new Response(JSON.stringify(out, null, 2), { headers: { "content-type": "application/json", "content-disposition": 'attachment; filename="my-taiyaari-data.json"' } });
 });
 // Delete my account: weddings I'm the only owner of go too (with every guest record).
@@ -36,6 +37,7 @@ export const DELETE = handle(async () => {
     if (w && !w.isDemo && !coOwners.length) deleteWedding(m.weddingId);
   }
   mutate((d) => {
+    d.vendorApplications = d.vendorApplications.filter(a => a.userId !== u.id);
     d.users = d.users.filter((x) => x.id !== u.id);
     track(d, "account_deleted", {});
   });

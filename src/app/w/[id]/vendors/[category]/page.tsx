@@ -1,4 +1,3 @@
-import { notFound as denied } from "next/navigation";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { VENDOR_CATEGORIES, categoryById } from "@/domain/config";
@@ -8,6 +7,9 @@ import { listQuotes, readRouting, searchVendors, weddingState } from "@/server/s
 import { pageCtx } from "@/server/page";
 import { listListings } from "@/server/listings";
 import { googlePlace } from "@/server/places";
+import { partnerMatches } from "@/server/vendorApplications";
+import { ProfileCard } from "@/components/vendor/ProfileCard";
+import { ShortlistPartner } from "@/components/vendors/ShortlistPartner";
 import { LiveSearch } from "@/components/vendors/LiveSearch";
 import { CounterOffer } from "@/components/vendors/CounterOffer";
 import { isRequiredCategory } from "@/domain/progress";
@@ -25,8 +27,8 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
   const { id, category } = await params;
   const cat = categoryById(category);
   if (!cat) notFound();
-  const { allow } = await pageCtx(id);
-  if (!(await pageCtx(id)).allow("vendors.view") && (await pageCtx(id)).viewer.role !== "admin") denied();
+  const { allow, viewer } = await pageCtx(id);
+  if (!allow("vendors.view") && viewer.role !== "admin") notFound();
   const showMoney = allow("budget.view");
   const s = weddingState(id);
   const w = s.wedding;
@@ -41,6 +43,8 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
   const planned = plannedAmount(w.totalBudget, w.budgetSplit[bucketForCategory(category)] ?? 0);
   const relevantEvents = s.events.filter((e) => e.enabled && e.vendorCategories.includes(category));
   const guests = Math.max(0, ...relevantEvents.map((e) => e.guestsBride + e.guestsGroom), s.peakGuests ? 0 : 200) || s.peakGuests;
+  const dates = relevantEvents.flatMap(e => e.date ? [e.date] : []);
+  const partners = w.isDemo ? [] : partnerMatches(category, w.weddingCity, dates.length || !w.mainDate ? dates : [w.mainDate], guests);
   const tradition = w.traditionIds.filter((t) => t === "hindu" || t === "muslim").join(",");
   const halal = s.events.some((e) => e.enabled && e.food.includes("halal"));
   const initial = !w.isDemo ? { vendors: [], cityFallback: false, total: 0 } : searchVendors({ category, city: w.weddingCity, guests, budget: planned, tradition: category === "officiant" ? tradition : undefined, food: category === "caterer" && halal ? "halal" : undefined });
@@ -134,6 +138,22 @@ export default async function CategoryPage({ params }: { params: Promise<{ id: s
           </ul>
         </section>
       )}
+
+      {partners.length > 0 && <section>
+        <h2 className="font-serif text-2xl">Taiyaari partners</h2>
+        <p className="mt-1 text-sm text-muted">These businesses serve your wedding city. Confirm prices and availability directly. Shortlisting keeps your contact details private.</p>
+        <div className="mt-4 grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+          {partners.map(({ id: partnerId, profile }) => (
+            <div className="space-y-3" key={partnerId}>
+              <ProfileCard profile={profile} showMoney={showMoney} />
+              <div className="flex flex-wrap gap-2">
+                {allow("vendors.shortlist") && <ShortlistPartner weddingId={id} partnerId={partnerId} saved={shortlisted.some(l => l.sourceId === partnerId)} />}
+                <a className="btn-secondary" href={`tel:${profile.phone}`}>Call business</a>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>}
 
       <LiveSearch
         weddingId={id}

@@ -173,6 +173,7 @@ export function addMembership(userId: string, m: { weddingId: string; kind: "own
 export function landingFor(user: User, next?: string): string {
   if (next && next.startsWith("/") && !next.startsWith("//")) return next;
   if (!user.consentAt) return "/account/welcome";
+  if (user.roleType === "vendor") return "/vendor";
   const live = user.memberships.filter((m) => readDB().weddings.some((w) => w.id === m.weddingId));
   if (live.length === 1) return `/w/${live[0].weddingId}`;
   return live.length ? "/account" : "/account/welcome";

@@ -12,12 +12,37 @@ import { audit, mutate, newId, nowISO, readDB, track } from "./store";
  * request until a messaging provider is connected and the business claims its listing.
  */
 export function listListings(weddingId: string) {
-  return readDB().listings.filter((l) => l.weddingId === weddingId);
+  const db = readDB();
+  return db.listings.filter(l => l.weddingId === weddingId).map(l => {
+    if (l.source !== "partner") return l;
+    const p = db.vendorApplications.find(a => a.id === l.sourceId && a.status === "approved" && a.profile.category === l.categoryId)?.profile;
+    return { ...l, name: p?.business ?? l.name, phone: p?.phone, website: p?.portfolio };
+  });
+}
+
+export function shortlistPartner(weddingId: string, partnerId: string, viewer: Viewer) {
+  return mutate(db => {
+    const partner = db.vendorApplications.find(a => a.id === partnerId && a.status === "approved");
+    const wedding = db.weddings.find(w => w.id === weddingId);
+    if (!partner || !wedding || wedding.isDemo) throw new NotFound("This listing is no longer available.");
+    const existing = db.listings.find(l => l.weddingId === weddingId && l.source === "partner" && l.sourceId === partnerId && l.categoryId === partner.profile.category);
+    if (existing) return existing;
+    const at = nowISO();
+    const row: ListingRecord = {
+      id: newId("ls"), weddingId, categoryId: partner.profile.category, sourceId: partner.id,
+      source: "partner", name: partner.profile.business, createdAt: at, status: "shortlisted",
+      interactions: [{ at, kind: "shortlisted", by: viewer.name }],
+    };
+    db.listings.push(row);
+    track(db, "listing_shortlisted", { category: row.categoryId, source: row.source }, weddingId);
+    return row;
+  });
 }
 
 export function shortlistPlace(weddingId: string, categoryId: string, place: PlaceResult, viewer?: Viewer) {
   return mutate((db) => {
     if (!categoryById(categoryId)) throw new BadRequest("Unknown category");
+    if (!place || typeof place.id !== "string" || place.id.startsWith("partner_") || !["google", "osm"].includes(place.source)) throw new BadRequest("Choose a search result.");
     const existing = db.listings.find((l) => l.weddingId === weddingId && l.sourceId === place.id);
     if (existing) return existing;
     const google = place.source === "google";
@@ -57,6 +82,7 @@ export function logListing(weddingId: string, id: string, kind: ListingStatus | 
     const l = db.listings.find((x) => x.id === id && x.weddingId === weddingId);
     if (!l) throw new NotFound("Listing not found");
     if (kind === "invited") {
+      if (l.source === "partner") throw new BadRequest("This business is already listed.");
       if (l.source === "manual") throw new BadRequest("This vendor was added by you; share their number with them directly.");
       l.invitedAt = nowISO();
       l.interactions.push({ at: nowISO(), kind, by: viewer?.name ?? "Couple", note: "Invite recorded. Nothing about you is shared until the business claims its listing." });

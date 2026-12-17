@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { categoryById, cityLabel } from "@/domain/config";
+import { Applications } from "@/components/admin/Applications";
 import { PaymentActions } from "@/components/budget/PaymentActions";
 import { AdminLogin, FeedbackTriage, VerifyPanel } from "@/components/admin/AdminTools";
 import { PublicHeader } from "@/components/shell/PublicHeader";
@@ -103,6 +104,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
         {tab === "vendors" && (
           <section className="space-y-3">
+            {mode === "real" && <Applications />}
+            <h2 className="font-serif text-2xl">Sample verification</h2>
             <p className="text-sm text-muted">Sample vendors waiting for verification. Check each document, then approve or reject with a reason the vendor will see.</p>
             {a.pendingVerification.slice(0, 25).map((v) => <VerifyPanel key={v.id} vendor={{ id: v.id, name: v.name, category: categoryById(v.categoryId)?.singular ?? v.categoryId, city: cityLabel(v.city), phone: v.phone }} />)}
             {!a.pendingVerification.length && <p className="text-sm text-muted">Nothing waiting.</p>}

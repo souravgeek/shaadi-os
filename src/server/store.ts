@@ -1,3 +1,4 @@
+import type { ApplicationRecord } from "./vendorApplications";
 import type { HubState } from "@/domain/communications";
 import { cache } from "react";
 import { supabaseStore } from "./supabase";
@@ -72,6 +73,7 @@ export interface DB {
   contacts: Contact[];
   routing: (RoutingRule & { weddingId: string })[];
   vendors: Vendor[];
+  vendorApplications: ApplicationRecord[];
   leads: Lead[];
   quotes: Quote[];
   bookings: Booking[];
@@ -111,6 +113,7 @@ export function emptyDB(): DB {
     contacts: [],
     routing: [],
     vendors: [],
+    vendorApplications: [],
     leads: [],
     quotes: [],
     bookings: [],

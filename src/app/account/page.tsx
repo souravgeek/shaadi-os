@@ -31,6 +31,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <p className="mt-1 text-muted">{[user.phone, user.email].filter(Boolean).join(" · ")}</p>
         </header>
         {family && !weddings.length && <p className="rounded-[6px] bg-info-100 px-3 py-2 text-sm text-info-600">To join a family's plan, open the personal invite link the couple sent you while signed in. It will appear here.</p>}
+        {(user.roleType === "vendor" || db.vendorApplications.some(a => a.userId === user.id)) && (
+          <Link className="btn-secondary" href="/vendor/onboarding">My vendor application</Link>
+        )}
         <section>
           <div className="flex items-baseline justify-between"><h2 className="font-serif text-2xl">My weddings</h2><Link className="btn-secondary min-h-9" href="/onboarding/new">Create new</Link></div>
           <ul className="mt-3 divide-y divide-rule border-y border-rule">

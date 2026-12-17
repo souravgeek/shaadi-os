@@ -13,6 +13,6 @@ export const POST = handle(async (req) => {
     Object.assign(u, { name: b.name?.trim() || u.name, consentAt: u.consentAt ?? nowISO(), productEmails: !!b.productEmails, roleType: b.roleType ?? u.roleType });
     track(db, "consent_given", { role: b.roleType ?? "", emails: !!b.productEmails });
   });
-  const go = b.roleType === "vendor" ? "/vendor" : b.roleType === "family" ? (me.memberships[0] ? `/w/${me.memberships[0].weddingId}` : "/account?family=1") : me.memberships[0] ? `/w/${me.memberships[0].weddingId}` : "/onboarding/new";
+  const go = b.roleType === "vendor" ? "/vendor/onboarding" : b.roleType === "family" ? (me.memberships[0] ? `/w/${me.memberships[0].weddingId}` : "/account?family=1") : me.memberships[0] ? `/w/${me.memberships[0].weddingId}` : "/onboarding/new";
   return { ok: true, redirect: go };
 });

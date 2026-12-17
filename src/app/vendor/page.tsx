@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { categoryById, cityLabel, VENDOR_CATEGORIES } from "@/domain/config";
+import { Icon } from "@/components/Icon";
+import { statusLabel } from "@/domain/vendorApplication";
+import { myApplication, vendorAccess } from "@/server/vendorApplications";
 import { Chip, Stars } from "@/components/ui";
 import { PublicHeader } from "@/components/shell/PublicHeader";
 import { loadDB, readDB } from "@/server/store";
@@ -10,6 +13,7 @@ export default async function VendorPicker({ searchParams }: { searchParams: Pro
   const { q, c } = await searchParams;
   await loadDB();
   const db = readDB();
+  const application = myApplication(await vendorAccess());
   const demoLeads = db.leads.filter((l) => l.weddingId.startsWith("wed_demo"));
   const leadCount = (id: string) => demoLeads.filter((l) => l.vendorId === id).length;
   const withLeads = db.vendors.filter((v) => leadCount(v.id) > 0);
@@ -30,9 +34,15 @@ export default async function VendorPicker({ searchParams }: { searchParams: Pro
     <>
       <PublicHeader />
       <main className="mx-auto max-w-3xl px-4 py-8">
-        <h1 className="font-serif text-4xl">Vendor portal</h1>
-        <p className="mt-2 text-muted">This is a sample: every vendor here is synthetic, so you can see the vendor side of a lead, quote, booking and payout. Real vendors will sign up with phone OTP and go through verification (GST, PAN, bank account, portfolio) before they receive leads.</p>
-        <h2 className="mt-8 font-serif text-xl">Sample vendors with leads</h2>
+        <section className="rounded-[18px] bg-maroon-700 p-6 text-ivory sm:p-9">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-marigold-100"><Icon name="flower" size={19} /> Vendor portal</div>
+          <h1 className="mt-5 max-w-xl font-serif text-4xl leading-tight tracking-tight sm:text-5xl [overflow-wrap:anywhere]">{application ? application.profile.business : "Meet couples planning weddings in your city."}</h1>
+          <p className="mt-4 max-w-xl text-maroon-100">{application ? `Application status · ${statusLabel[application.status]}` : "Show your work, set your prices and block booked dates. Once approved, your listing appears in wedding plans that match your services."}</p>
+          <Link className="btn-secondary mt-6 min-h-11" href="/vendor/onboarding">{application ? "Manage application" : "List your business"}<Icon name="arrow" /></Link>
+        </section>
+        <h2 className="mt-9 font-serif text-2xl">Explore the sample portal</h2>
+        <p className="mt-2 text-sm text-muted">Try a lead, quote, booking or payout with a fictional vendor. Sample activity stays separate from your application.</p>
+        <h3 className="mt-6 font-serif text-lg">Sample vendors with leads</h3>
         <ul className="mt-2">{withLeads.map((v) => <Row key={v.id} v={v} />)}</ul>
         <h2 className="mt-8 font-serif text-xl">Every category</h2>
         <div className="mt-2 flex flex-wrap gap-1.5">{VENDOR_CATEGORIES.map((x) => <Link key={x.id} href={`/vendor?c=${x.id}`} className={`chip border px-3 py-1 ${c === x.id ? "border-ink bg-ink text-ivory" : "border-line"}`}>{x.singular}</Link>)}</div>

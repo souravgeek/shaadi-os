@@ -53,11 +53,12 @@ tests/                   vitest
 |---|---|
 | Persistent storage on Netlify (Blobs) or Postgres; new weddings survive | Phone and Google sign-in switch on when their keys are set (docs/setup.md) |
 | Workspace generator (idempotent), 9-step onboarding with pincode lookup, payer split, interfaith review, sample fill | Row Level Security in Postgres (enforced in the app layer instead) |
+| Vendor applications, admin review, matching and shortlisting | Live vendor lead inbox and payouts |
 | Real roles with server-side checks; personal invite links; family quotas with approval | Sending WhatsApp, SMS, email (invites, vendor outreach and delay notices are recorded, not sent) |
 | Overview, Events v2 with spine, toggles, times, checks; Day-of with delay cascade | Real telephony for AI calls (calls are simulated) |
 | Menu planner, Stay and travel (heat grid, auto-allocate, rooming list diff) | Real payment gateway and escrow (test mode only) |
 | Guests: capacity table, import with duplicate check, RSVP links, segments | Document uploads, OCR, e-sign; seating planner; PDFs (print to PDF instead) |
-| Live vendor search near a pincode (OpenStreetMap, or Google Places with a key), shortlist, call log | Vendor sign-up, claim flow, vendor OTP |
+| Live vendor search near a pincode (OpenStreetMap, or Google Places with a key), shortlist, call log | Claiming an external map listing and automated vendor identity verification |
 | Test-mode payments with fake checkout, receipts marked TEST; outside-payment ledger | PostHog, Sentry, uptime monitoring |
 | Feedback tab, ideas board, admin insights, readable audit log, verification checklist | Playwright end-to-end suite and visual checks (browser install not available here) |
 | Product guide with both demo flows; privacy page (draft) | Urdu (right-to-left) |
